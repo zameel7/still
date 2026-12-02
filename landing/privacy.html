@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy Policy — still.</title>
+  <meta name="description" content="Privacy Policy for still. — 100% on-device screen time reflection for Android. Zero accounts, zero cloud servers, zero analytics.">
+  <link rel="canonical" href="https://still.zameel7.me/privacy.html">
+  <meta name="theme-color" content="#171b17">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.png" type="image/png" sizes="64x64">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var t = 'dark';
+      try { t = localStorage.getItem('still-theme') || 'dark'; } catch (e) {}
+      if (t !== 'light') t = 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap site-header__inner">
+      <a class="brand" href="./" aria-label="still. home">
+        <img class="brand__mark" src="assets/logo-mark.svg" width="34" height="34" alt="">
+        <span class="brand__word">still<span class="brand__dot">.</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="./#screenshots">Screenshots</a>
+        <a href="./#privacy">Privacy</a>
+        <a href="https://github.com/zameel7/still" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" aria-pressed="false">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="wrap" style="max-width: 760px;">
+      <p class="kicker">Privacy Policy</p>
+      <h1 class="section__title" style="margin-bottom: 14px;">Nothing leaves your phone.</h1>
+      <p class="section__lede" style="margin-bottom: 36px;">
+        Last updated: December 2, 2026 · Applies to the <strong>still.</strong> Android application (<code>com.still.app</code>) and website (<code>still.zameel7.me</code>).
+      </p>
+
+      <div style="display: grid; gap: 22px;">
+        <section class="privacy-card">
+          <h3>1. Local-only architecture</h3>
+          <p><strong>still.</strong> works completely offline and on-device. There are no user accounts, no cloud databases, no ad SDKs, and no telemetry or analytics endpoints inside the app.</p>
+        </section>
+
+        <section class="privacy-card">
+          <h3>2. Digital Wellbeing / Usage Access (<code>PACKAGE_USAGE_STATS</code>)</h3>
+          <p>With your explicit permission in Android Settings, <strong>still.</strong> queries Android’s system <code>UsageStatsManager</code> locally to read daily foreground durations for the social apps you choose to track. Those totals are rendered on your screen and widgets and are never sent off-device.</p>
+        </section>
+
+        <section class="privacy-card">
+          <h3>3. Optional Accessibility Service (Reels &amp; Shorts counter)</h3>
+          <p>If you choose to turn on <strong>Reels &amp; Shorts +1</strong>, Android’s Accessibility API (<code>StillAccessibilityService</code>) inspects only window-change and scroll-index events inside the short-form video apps you connect (Instagram, YouTube, Facebook, TikTok) solely to increment today’s local Reels/Shorts counter and show the optional floating pill above the status bar. It never reads messages, passwords, form fields, screenshots, or keystrokes, and never transmits any accessibility data off your phone.</p>
+        </section>
+
+        <section class="privacy-card">
+          <h3>4. Display over other apps (Camera-dot pill)</h3>
+          <p>If enabled, <code>SYSTEM_ALERT_WINDOW</code> is used purely to display the tiny camera-dot screen-time pill while connected social apps are active in the foreground.</p>
+        </section>
+
+        <section class="privacy-card">
+          <h3>5. Storage, deletion &amp; open source</h3>
+          <p>Your birth year, device/social timeline years, daily counts, and theme preferences are stored exclusively in local app storage (<code>AsyncStorage</code> and Android <code>SharedPreferences</code>). Uninstalling <strong>still.</strong> permanently deletes every byte of local state. The full source code is open source on <a href="https://github.com/zameel7/still" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">github.com/zameel7/still</a>.</p>
+        </section>
+
+        <section class="privacy-card">
+          <h3>6. Contact</h3>
+          <p>Questions about privacy? Reach Zameel at <a href="https://zameel7.me" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">zameel7.me</a> or open an issue at <a href="https://github.com/zameel7/still" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">github.com/zameel7/still</a>.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <a class="brand brand--sm" href="./" aria-label="still. home">
+        <img class="brand__mark" src="assets/logo-mark.svg" width="26" height="26" alt="">
+        <span class="brand__word">still<span class="brand__dot">.</span></span>
+      </a>
+      <p>Made by <a href="https://zameel7.me" rel="author">zameel7.me</a> · <a href="https://github.com/zameel7/still" target="_blank" rel="noopener noreferrer">Open source on GitHub</a></p>
+      <p class="site-footer__fine">No cookies. No analytics. Just a tree.</p>
+    </div>
+  </footer>
+</body>
+</html>

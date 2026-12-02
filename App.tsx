@@ -145,7 +145,7 @@ function StillAppContent() {
       ? `${activeFgApp.name} · live`
       : permissions.usageAccess
         ? 'Tracking · live'
-        : 'Preview · live';
+        : 'Setup needed';
 
   const dockItems: { id: 'Today' | 'Lifetime' | 'Insights' | 'Widget'; label: string }[] = [
     { id: 'Today', label: 'Today' },
@@ -309,7 +309,6 @@ function StillAppContent() {
         permissions={permissions}
         foregroundPkg={foregroundPkg}
         onUpdate={updateState}
-        onShowToast={showToast}
       />
 
       <MediaBreakdownModal

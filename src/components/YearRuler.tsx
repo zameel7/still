@@ -29,8 +29,11 @@ export function YearRuler({ minYear, maxYear, selectedYear, onChangeYear, pal, c
     return arr;
   }, [minYear, maxYear]);
 
+  const selectedYearRef = useRef(selectedYear);
+  selectedYearRef.current = selectedYear;
+
   useEffect(() => {
-    const x = Math.max(0, (selectedYear - minYear) * TICK_W);
+    const x = Math.max(0, (selectedYearRef.current - minYear) * TICK_W);
     scrollRef.current?.scrollTo({ x, animated: false });
   }, [minYear]); // snap when minYear changes (e.g. switching tabs)
 

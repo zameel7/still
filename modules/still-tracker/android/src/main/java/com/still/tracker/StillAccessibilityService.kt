@@ -136,7 +136,10 @@ class StillAccessibilityService : AccessibilityService() {
           // A page change always arrives with scroll distance; an event without any is the viewer
           // being laid out (opening the tab), not a swipe.
           val dyAbs = kotlin.math.abs(event.scrollDeltaY)
-          val moved = dyAbs > 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.P
+          // Once a page baseline exists, a settled index change (prevPage != from) is genuine even
+          // when RecyclerView SnapHelper emits scrollDeltaY == 0 on settle. Initial tab layout
+          // (prevPage == null) still requires a real drag distance.
+          val moved = prevPage != null || dyAbs > 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.P
           // No baseline yet (first swipe after the service starts): the first event of a swipe
           // already reports the new page, so a long scroll on it is that swipe.
           val changed = if (prevPage == null) dyAbs >= FIRST_SWIPE_MIN_PX else prevPage != from
@@ -220,8 +223,14 @@ class StillAccessibilityService : AccessibilityService() {
     val kind = if (pkg == "com.google.android.youtube") "short" else "reel"
 
     // 1. Cheap and exact: the scrolled view itself. Instagram / Facebook page reels in a vertical
-    //    ViewPager (their tab and story pagers are horizontal), and the viewer's own id names it.
+    //    pager (their tab and story pagers are horizontal).
     val cls = event.className?.toString()?.lowercase() ?: ""
+    if (pkg == "com.facebook.katana" &&
+      event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED &&
+      event.scrollDeltaX != 0 && event.scrollDeltaY == 0
+    ) {
+      return null
+    }
     val verticalPager = pkg != "com.google.android.youtube" &&
       event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED &&
       cls.contains("viewpager") && event.scrollDeltaY != 0 && event.scrollDeltaX == 0
@@ -233,14 +242,37 @@ class StillAccessibilityService : AccessibilityService() {
     if (kindCachePkg == pkg && now - kindCacheAt < KIND_CACHE_MS) return kindCacheValue
     // Instagram keeps the reels viewer in the tree while another tab is showing, so its window
     // root proves nothing; only the event's own subtree counts there.
-    val found = hasAnyHint(source, hints, maxDepth = 6) ||
-      (pkg != "com.instagram.android" &&
-        hasAnyHint(try { rootInActiveWindow } catch (_: Exception) { null }, hints))
+    val root = try { rootInActiveWindow } catch (_: Exception) { null }
+    val found = if (pkg == "com.facebook.katana") {
+      // Meta obfuscates Facebook view IDs to "(name removed)", so detect the Reels tab or "Reel" node.
+      hasAnyHint(source, hints, maxDepth = 6) ||
+        hasFacebookReelSignal(source, maxDepth = 8) ||
+        hasFacebookReelSignal(root, maxDepth = 14)
+    } else {
+      hasAnyHint(source, hints, maxDepth = 6) ||
+        (pkg != "com.instagram.android" && hasAnyHint(root, hints))
+    }
 
     kindCachePkg = pkg
     kindCacheValue = if (found) kind else null
     kindCacheAt = now
     return kindCacheValue
+  }
+
+  private fun hasFacebookReelSignal(
+    node: AccessibilityNodeInfo?,
+    depth: Int = 0,
+    maxDepth: Int = 14
+  ): Boolean {
+    if (node == null || depth > maxDepth) return false
+    val desc = node.contentDescription?.toString()?.trim() ?: ""
+    if (desc.equals("Reel", ignoreCase = true)) return true
+    if (desc.startsWith("Reels,", ignoreCase = true) && node.isSelected) return true
+    val count = minOf(node.childCount, 24)
+    for (i in 0 until count) {
+      if (hasFacebookReelSignal(node.getChild(i), depth + 1, maxDepth)) return true
+    }
+    return false
   }
 
   private fun extractShortFormSignature(pkg: String): String {

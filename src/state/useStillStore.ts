@@ -47,7 +47,6 @@ export interface StillState {
   selectedWeekIndex: number;
   widgetCompact: boolean;
   connectedPackages: string[];
-  useSampleData: boolean;
 }
 
 const DEFAULT_CONNECTED = [
@@ -57,12 +56,12 @@ const DEFAULT_CONNECTED = [
   'com.facebook.katana',
 ];
 
-const SAMPLE_APPS: TrackedApp[] = [
+const DEFAULT_SOCIAL_APPS: TrackedApp[] = [
   {
     packageName: 'com.instagram.android',
     name: 'Instagram',
-    seconds: 4380,
-    reels: 64,
+    seconds: 0,
+    reels: 0,
     shorts: 0,
     mediaType: 'Reels',
     enabled: true,
@@ -71,9 +70,9 @@ const SAMPLE_APPS: TrackedApp[] = [
   {
     packageName: 'com.google.android.youtube',
     name: 'YouTube',
-    seconds: 2925,
+    seconds: 0,
     reels: 0,
-    shorts: 38,
+    shorts: 0,
     mediaType: 'Shorts',
     enabled: true,
     isKnownSocial: true,
@@ -81,7 +80,7 @@ const SAMPLE_APPS: TrackedApp[] = [
   {
     packageName: 'com.whatsapp',
     name: 'WhatsApp',
-    seconds: 1273,
+    seconds: 0,
     reels: 0,
     shorts: 0,
     mediaType: 'Messages',
@@ -91,8 +90,8 @@ const SAMPLE_APPS: TrackedApp[] = [
   {
     packageName: 'com.facebook.katana',
     name: 'Facebook',
-    seconds: 680,
-    reels: 12,
+    seconds: 0,
+    reels: 0,
     shorts: 0,
     mediaType: 'Reels',
     enabled: true,
@@ -110,14 +109,14 @@ const SAMPLE_APPS: TrackedApp[] = [
   },
 ];
 
-const SAMPLE_WEEK: WeeklyUsageDay[] = [
-  { day: 'M', full: 'Monday', seconds: 10800 },
-  { day: 'T', full: 'Tuesday', seconds: 9000 },
-  { day: 'W', full: 'Wednesday', seconds: 14400 },
-  { day: 'T', full: 'Thursday', seconds: 12240 },
-  { day: 'F', full: 'Friday', seconds: 10080 },
-  { day: 'S', full: 'Saturday', seconds: 13680 },
-  { day: 'S', full: 'Today', seconds: 9258 },
+const EMPTY_WEEK: WeeklyUsageDay[] = [
+  { day: 'M', full: 'Monday', seconds: 0 },
+  { day: 'T', full: 'Tuesday', seconds: 0 },
+  { day: 'W', full: 'Wednesday', seconds: 0 },
+  { day: 'T', full: 'Thursday', seconds: 0 },
+  { day: 'F', full: 'Friday', seconds: 0 },
+  { day: 'S', full: 'Saturday', seconds: 0 },
+  { day: 'S', full: 'Today', seconds: 0 },
 ];
 
 const INITIAL_STATE: StillState = {
@@ -136,7 +135,6 @@ const INITIAL_STATE: StillState = {
   selectedWeekIndex: 6,
   widgetCompact: false,
   connectedPackages: DEFAULT_CONNECTED,
-  useSampleData: false,
 };
 
 export function formatDuration(seconds: number): string {
@@ -159,7 +157,7 @@ export function useStillStore() {
   const [nativeReels, setNativeReels] = useState(0);
   const [nativeShorts, setNativeShorts] = useState(0);
   const [foregroundPkg, setForegroundPkg] = useState('');
-  const [weeklyHistory, setWeeklyHistory] = useState<WeeklyUsageDay[]>(SAMPLE_WEEK);
+  const [weeklyHistory, setWeeklyHistory] = useState<WeeklyUsageDay[]>(EMPTY_WEEK);
 
   // Hydrate from AsyncStorage
   useEffect(() => {
@@ -252,37 +250,23 @@ export function useStillStore() {
     };
   }, [loadInstalled, refreshNativeData]);
 
-  // Build unified apps list (real installed apps if available, else sample)
+  // Build unified apps list from live installed packages
   const apps: TrackedApp[] = useMemo(() => {
     if (!isNativeAvailable || installedApps.length === 0) {
-      return SAMPLE_APPS.map((a) => ({
+      return DEFAULT_SOCIAL_APPS.map((a) => ({
         ...a,
         enabled: state.connectedPackages.includes(a.packageName),
       }));
     }
 
-    const useSample = !permissions.usageAccess && state.useSampleData;
     return installedApps.map((app) => {
       const enabled = state.connectedPackages.includes(app.packageName);
-      const sampleMatch = SAMPLE_APPS.find((s) => s.packageName === app.packageName);
       const realSec = perAppUsage[app.packageName] ?? 0;
-      const seconds = permissions.usageAccess ? realSec : useSample ? (sampleMatch?.seconds ?? 0) : 0;
+      const seconds = permissions.usageAccess ? realSec : 0;
       const reels =
-        app.packageName === 'com.instagram.android'
-          ? permissions.accessibility
-            ? nativeReels
-            : useSample
-              ? 64
-              : 0
-          : 0;
+        app.packageName === 'com.instagram.android' && permissions.accessibility ? nativeReels : 0;
       const shorts =
-        app.packageName === 'com.google.android.youtube'
-          ? permissions.accessibility
-            ? nativeShorts
-            : useSample
-              ? 38
-              : 0
-          : 0;
+        app.packageName === 'com.google.android.youtube' && permissions.accessibility ? nativeShorts : 0;
       return {
         packageName: app.packageName,
         name: app.name,
@@ -294,7 +278,7 @@ export function useStillStore() {
         isKnownSocial: app.isKnownSocial,
       };
     });
-  }, [installedApps, state.connectedPackages, state.useSampleData, permissions, perAppUsage, nativeReels, nativeShorts]);
+  }, [installedApps, state.connectedPackages, permissions, perAppUsage, nativeReels, nativeShorts]);
 
   const totals = useMemo(() => {
     const enabledApps = apps.filter((a) => a.enabled);

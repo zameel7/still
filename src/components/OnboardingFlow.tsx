@@ -129,7 +129,7 @@ export function OnboardingFlow({
     return () => clearTimeout(t);
   }, [step, permissions.usageAccess, step3Anim]);
 
-  // Beat 5: show full-screen IG Reels + camera-dot pill sample unobstructed first, then reveal permission drawer
+  // Beat 5: show full-screen IG Reels + pill + click-to-enlarge beat unobstructed, then reveal permission drawer
   useEffect(() => {
     if (step !== 5) {
       setStep5ControlsVisible(false);
@@ -138,7 +138,7 @@ export function OnboardingFlow({
     }
     setStep5ControlsVisible(false);
     step5SheetAnim.setValue(0);
-    const t = setTimeout(() => setStep5ControlsVisible(true), 3200);
+    const t = setTimeout(() => setStep5ControlsVisible(true), 4500);
     return () => clearTimeout(t);
   }, [step, step5SheetAnim]);
 
@@ -436,29 +436,30 @@ export function OnboardingFlow({
           }}
         >
           {permissions.usageAccess ? (
-            <Pressable
-              style={[styles.primaryBtn, { backgroundColor: pal.accent }]}
-              onPress={() => onUpdate({ onboardingStep: 4, useSampleData: false })}
-            >
-              <Text style={[styles.primaryBtnText, { color: pal.onAccent }]}>Digital Wellbeing Connected ✓</Text>
-            </Pressable>
+            <>
+              <Pressable
+                style={[styles.primaryBtn, { backgroundColor: pal.accent }]}
+                onPress={() => onUpdate({ onboardingStep: 4 })}
+              >
+                <Text style={[styles.primaryBtnText, { color: pal.onAccent }]}>Digital Wellbeing Connected ✓</Text>
+              </Pressable>
+              <Pressable style={styles.ghostBtn} onPress={() => onUpdate({ onboardingStep: 4 })}>
+                <Text style={[styles.ghostBtnText, { color: pal.muted }]}>Continue</Text>
+              </Pressable>
+            </>
           ) : (
-            <Pressable
-              style={[styles.primaryBtn, { backgroundColor: pal.accent }]}
-              onPress={() => openUsageAccessSettings()}
-            >
-              <Text style={[styles.primaryBtnText, { color: pal.onAccent }]}>Connect Digital Wellbeing</Text>
-            </Pressable>
+            <>
+              <Pressable
+                style={[styles.primaryBtn, { backgroundColor: pal.accent }]}
+                onPress={() => openUsageAccessSettings()}
+              >
+                <Text style={[styles.primaryBtnText, { color: pal.onAccent }]}>Connect Digital Wellbeing</Text>
+              </Pressable>
+              <Pressable style={styles.ghostBtn} onPress={() => onUpdate({ onboardingStep: 4 })}>
+                <Text style={[styles.ghostBtnText, { color: pal.muted }]}>Not now</Text>
+              </Pressable>
+            </>
           )}
-
-          <Pressable
-            style={styles.ghostBtn}
-            onPress={() => onUpdate({ onboardingStep: 4, useSampleData: !permissions.usageAccess })}
-          >
-            <Text style={[styles.ghostBtnText, { color: pal.muted }]}>
-              {permissions.usageAccess ? 'Continue' : 'Use sample screen time for now'}
-            </Text>
-          </Pressable>
         </Animated.View>
       </View>
     );
@@ -682,7 +683,7 @@ export function OnboardingFlow({
         <View style={styles.rowBetween}>
           <View style={[styles.pill, { backgroundColor: pal.surface2, borderColor: pal.border }]}>
             <Text style={[styles.pillText, { color: pal.accent }]}>
-              {permissions.usageAccess ? 'Digital Wellbeing live' : 'Preview data'}
+              {permissions.usageAccess ? 'Digital Wellbeing live' : 'Digital Wellbeing off'}
             </Text>
           </View>
           <Text style={{ fontSize: 12, color: pal.muted }}>{totals.connectedYears} yrs online</Text>

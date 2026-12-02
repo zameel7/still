@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import {
   openAccessibilitySettings,
   openOverlaySettings,
   openUsageAccessSettings,
   PermissionsStatus,
-  triggerPlusOnePulse,
 } from '../../modules/still-tracker';
 import { formatDuration, StillState, TrackedApp } from '../state/useStillStore';
 import { ThemePalette } from '../theme/tokens';
@@ -173,6 +172,49 @@ export function SettingsModal({
               </View>
             </View>
 
+            <View>
+              <Text style={[styles.secLabel, { color: pal.muted }]}>About, Open Source & Privacy</Text>
+              <View style={{ gap: 8 }}>
+                <View style={[styles.infoCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: pal.ink }}>still. — 96 leaves a day</Text>
+                  <Text style={{ fontSize: 12, lineHeight: 17, color: pal.muted }}>
+                    100% on-device screen time reflection. Every 15 minutes in connected social apps sheds one leaf.
+                    Open source on GitHub—inspect the code, verify privacy, or contribute anytime.
+                  </Text>
+                </View>
+
+                <Pressable
+                  style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                  onPress={() => Linking.openURL('https://still.zameel7.me/privacy.html').catch(() => {})}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Privacy Policy</Text>
+                    <Text style={{ fontSize: 11.5, color: pal.muted }}>still.zameel7.me/privacy.html</Text>
+                  </View>
+                  <Text style={{ fontSize: 13, fontWeight: '600', color: pal.accent }}>Open</Text>
+                </Pressable>
+
+                <Pressable
+                  style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                  onPress={() => Linking.openURL('https://github.com/zameel7/still').catch(() => {})}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Open Source on GitHub</Text>
+                    <Text style={{ fontSize: 11.5, color: pal.muted }}>github.com/zameel7/still</Text>
+                  </View>
+                  <Text style={{ fontSize: 13, fontWeight: '600', color: pal.accent }}>View</Text>
+                </Pressable>
+
+                <View style={[styles.infoCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '600', color: pal.ink }}>Credits</Text>
+                  <Text style={{ fontSize: 11.5, lineHeight: 16.5, color: pal.muted }}>
+                    Built by Zameel (zameel7.me) · Icons by Remix Icon · Typography: DM Sans & Manrope · Local
+                    botanical canvas & Android UsageStats.
+                  </Text>
+                </View>
+              </View>
+            </View>
+
             <Pressable
               style={[styles.secondaryBtn, { backgroundColor: pal.surface2, borderColor: pal.border }]}
               onPress={() => {
@@ -180,7 +222,7 @@ export function SettingsModal({
                 onReplayOnboarding();
               }}
             >
-              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Replay Onboarding Flow</Text>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Replay Intro</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -197,7 +239,6 @@ export function LiveTrackerModal({
   permissions,
   foregroundPkg,
   onUpdate,
-  onShowToast,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -206,7 +247,6 @@ export function LiveTrackerModal({
   permissions: PermissionsStatus;
   foregroundPkg: string;
   onUpdate: (patch: Partial<StillState>) => void;
-  onShowToast: (msg: string) => void;
 }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -239,27 +279,6 @@ export function LiveTrackerModal({
                 {state.running ? 'ON' : 'OFF'}
               </Text>
             </Pressable>
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable
-                style={[styles.secondaryBtn, { flex: 1, backgroundColor: pal.surface2, borderColor: pal.border }]}
-                onPress={() => {
-                  triggerPlusOnePulse('reel');
-                  onShowToast('+1 Reel recorded');
-                }}
-              >
-                <Text style={{ fontSize: 13.5, fontWeight: '600', color: pal.ink }}>Test +1 Reel</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.secondaryBtn, { flex: 1, backgroundColor: pal.surface2, borderColor: pal.border }]}
-                onPress={() => {
-                  triggerPlusOnePulse('short');
-                  onShowToast('+1 Short recorded');
-                }}
-              >
-                <Text style={{ fontSize: 13.5, fontWeight: '600', color: pal.ink }}>Test +1 Short</Text>
-              </Pressable>
-            </View>
           </View>
         </View>
       </View>
@@ -383,6 +402,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     gap: 10,
+  },
+  infoCard: {
+    padding: 13,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 5,
   },
   secondaryBtn: {
     minHeight: 46,

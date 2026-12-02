@@ -106,6 +106,26 @@ export function FullScreenReelsPreview({
   const progress = useRef(new Animated.Value(0.15)).current;
   const [expanded, setExpanded] = useState(false);
   const [reelCount, setReelCount] = useState(8);
+  const userInteractedRef = useRef(false);
+
+  // Auto-demonstrate tap-to-enlarge stats card once after first reel swipe, before drawer opens
+  useEffect(() => {
+    if (!pillOn) {
+      setExpanded(false);
+      return;
+    }
+    userInteractedRef.current = false;
+    const openTimer = setTimeout(() => {
+      if (!userInteractedRef.current) setExpanded(true);
+    }, 2300);
+    const closeTimer = setTimeout(() => {
+      if (!userInteractedRef.current) setExpanded(false);
+    }, 4200);
+    return () => {
+      clearTimeout(openTimer);
+      clearTimeout(closeTimer);
+    };
+  }, [pillOn]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
@@ -252,25 +272,28 @@ export function FullScreenReelsPreview({
         {pillOn ? (
           <Pressable
             style={styles.pill}
-            onPress={() => setExpanded((v) => !v)}
+            onPress={() => {
+              userInteractedRef.current = true;
+              setExpanded((v) => !v);
+            }}
             accessibilityRole="button"
             accessibilityLabel="Sample camera-dot pill. Tap to preview stats card."
             hitSlop={10}
           >
             {countOn ? <Animated.View style={[styles.pillGold, { opacity: pulse }]} /> : null}
             <View style={styles.wing}>
-              <Animated.Text style={[styles.pillText, { color: '#b5c99f', opacity: calm }]}>12m 18s</Animated.Text>
+              <Animated.Text style={[styles.pillText, { color: '#d8eab8', opacity: calm }]}>12m 18s</Animated.Text>
               {countOn ? (
-                <Animated.Text style={[styles.pillText, styles.pillTextOver, { color: '#e3c878', opacity: pulse }]}>
+                <Animated.Text style={[styles.pillText, styles.pillTextOver, { color: '#f2d67c', opacity: pulse }]}>
                   +1 reel
                 </Animated.Text>
               ) : null}
             </View>
             <View style={styles.cameraGap} />
             <View style={styles.wing}>
-              <Animated.Text style={[styles.pillText, { color: '#e3c878', opacity: calm }]}>89 leaves</Animated.Text>
+              <Animated.Text style={[styles.pillText, { color: '#f2d67c', opacity: calm }]}>89 leaves</Animated.Text>
               {countOn ? (
-                <Animated.Text style={[styles.pillText, styles.pillTextOver, { color: '#e3c878', opacity: pulse }]}>
+                <Animated.Text style={[styles.pillText, styles.pillTextOver, { color: '#f2d67c', opacity: pulse }]}>
                   {reelCount} reels
                 </Animated.Text>
               ) : null}
@@ -576,22 +599,26 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 28,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: '#111611',
-    borderWidth: 1.25,
-    borderColor: 'rgba(181, 201, 159, 0.65)',
+    height: 31,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    backgroundColor: '#1e271d',
+    borderWidth: 1.5,
+    borderColor: 'rgba(198, 224, 150, 0.92)',
+    shadowColor: '#b5c99f',
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
+    elevation: 10,
   },
   pillGold: {
     ...StyleSheet.absoluteFillObject,
-    margin: -1.25,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: '#e8c66a',
+    margin: -1.5,
+    borderRadius: 16,
+    borderWidth: 1.75,
+    borderColor: '#f2d67c',
   },
   wing: {
-    width: 58,
+    width: 60,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -599,8 +626,8 @@ const styles = StyleSheet.create({
     width: 24,
   },
   pillText: {
-    fontSize: 11,
-    lineHeight: 13,
+    fontSize: 11.5,
+    lineHeight: 14,
     fontWeight: '700',
     includeFontPadding: false,
   },
@@ -614,7 +641,7 @@ const styles = StyleSheet.create({
     width: 256,
     padding: 13,
     borderRadius: 18,
-    backgroundColor: 'rgba(19, 25, 19, 0.96)',
+    backgroundColor: '#131913',
     borderWidth: 1,
     borderColor: 'rgba(181, 201, 159, 0.42)',
     zIndex: 35,
