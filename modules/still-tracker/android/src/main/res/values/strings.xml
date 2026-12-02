@@ -1,0 +1,4 @@
+<resources>
+    <string name="still_accessibility_label">still. Reels &amp; Shorts Counter</string>
+    <string name="still_accessibility_description">Counts Reels and Shorts scrolled in connected social apps locally on your device. Never reads personal messages or uploads data.</string>
+</resources>

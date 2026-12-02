@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>still. — a living tree for your screen time</title>
+  <meta name="description" content="still. is a living 96-leaf oak that tracks your daily screen time on Android. Every 15 minutes lost to social media, a leaf lets go. 100% on-device — no accounts, no cloud.">
+  <link rel="canonical" href="https://still.zameel7.me/">
+  <meta name="theme-color" content="#171b17">
+  <meta name="color-scheme" content="dark light">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="still.">
+  <meta property="og:url" content="https://still.zameel7.me/">
+  <meta property="og:title" content="still. — your day has 96 leaves">
+  <meta property="og:description" content="A living oak that tracks your daily screen time and sheds a leaf for every 15 minutes social media takes. Fully on-device.">
+  <meta property="og:image" content="https://still.zameel7.me/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The still. logo — a calm sage oak with one golden leaf falling — beside the line “Your day has 96 leaves.”">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="still. — your day has 96 leaves">
+  <meta name="twitter:description" content="A living oak that tracks your daily screen time and sheds a leaf for every 15 minutes social media takes. Fully on-device.">
+  <meta name="twitter:image" content="https://still.zameel7.me/og-image.png">
+  <meta name="twitter:image:alt" content="The still. logo beside the line “Your day has 96 leaves.”">
+
+  <!-- Icons -->
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <script>
+    (function () {
+      var t = 'dark';
+      try { t = localStorage.getItem('still-theme') || 'dark'; } catch (e) {}
+      if (t !== 'light') t = 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.classList.add('js');
+    })();
+  </script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap site-header__inner">
+      <a class="brand" href="#top" aria-label="still. home">
+        <img class="brand__mark" src="assets/logo-mark.svg" width="34" height="34" alt="">
+        <span class="brand__word">still<span class="brand__dot">.</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#journey">Journey</a>
+        <a href="#pill">Live pill</a>
+        <a href="#widgets">Widgets</a>
+        <a href="#privacy">Privacy</a>
+      </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode" aria-pressed="false">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="wrap hero__grid">
+        <div class="hero__copy">
+          <p class="eyebrow"><span class="eyebrow__dot"></span>A screen-time companion for Android</p>
+          <h1 class="hero__title">Your day has <em>96&nbsp;leaves.</em></h1>
+          <p class="hero__lede">
+            <strong>still.</strong> grows a living oak from your own story. Each leaf is fifteen minutes of today —
+            and every quarter-hour social media takes, one of them quietly lets go.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#journey">See how it grows</a>
+            <a class="btn btn--ghost" href="#privacy">Read the privacy promise</a>
+          </div>
+          <ul class="hero__facts" aria-label="At a glance">
+            <li><strong>96</strong><span>leaves a day</span></li>
+            <li><strong>15<small>min</small></strong><span>per leaf</span></li>
+            <li><strong>0</strong><span>accounts</span></li>
+          </ul>
+        </div>
+
+        <figure class="tree-card reveal" aria-labelledby="tree-cap">
+          <div class="tree-card__top">
+            <span class="soft-pill"><span class="live-dot"></span>Today</span>
+            <span class="soft-pill" id="tree-left">96 / 96 leaves</span>
+          </div>
+          <div class="tree-stage" id="tree-stage" role="img" aria-label="An oak tree with 96 leaves"></div>
+          <div class="tree-slider">
+            <label for="tree-range" class="tree-slider__label">
+              <span>Time on social today</span>
+              <output id="tree-time" for="tree-range">2h 15m</output>
+            </label>
+            <input type="range" id="tree-range" min="0" max="96" step="1" value="9" aria-describedby="tree-cap">
+            <div class="tree-slider__scale" aria-hidden="true"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
+          </div>
+          <figcaption id="tree-cap" class="tree-card__cap">Drag to spend the day. <span id="tree-shed">9 leaves</span> have fallen.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- JOURNEY -->
+    <section class="section" id="journey" aria-labelledby="journey-title">
+      <div class="wrap">
+        <header class="section__head reveal">
+          <p class="kicker">The 4-beat onboarding</p>
+          <h2 id="journey-title" class="section__title">From a seed to a living tree in four beats.</h2>
+          <p class="section__lede">No sign-up form. Onboarding is a short story about you — and your tree grows with every answer.</p>
+        </header>
+
+        <div class="journey reveal">
+          <ol class="journey__steps" role="tablist" aria-label="Onboarding beats">
+            <li role="presentation"><button role="tab" type="button" class="journey__step is-active" aria-selected="true" aria-controls="beat-panel" data-beat="0"><span class="journey__n">01</span><span class="journey__t">Seed planted</span><span class="journey__s">Your birth year</span></button></li>
+            <li role="presentation"><button role="tab" type="button" class="journey__step" aria-selected="false" aria-controls="beat-panel" data-beat="1" tabindex="-1"><span class="journey__n">02</span><span class="journey__t">Watering &amp; growth</span><span class="journey__s">First device &amp; first social</span></button></li>
+            <li role="presentation"><button role="tab" type="button" class="journey__step" aria-selected="false" aria-controls="beat-panel" data-beat="2" tabindex="-1"><span class="journey__n">03</span><span class="journey__t">Connected apps</span><span class="journey__s">Choose what drains your tree</span></button></li>
+            <li role="presentation"><button role="tab" type="button" class="journey__step" aria-selected="false" aria-controls="beat-panel" data-beat="3" tabindex="-1"><span class="journey__n">04</span><span class="journey__t">Live 96-leaf tree</span><span class="journey__s">Today, in real time</span></button></li>
+          </ol>
+          <div class="journey__panel" id="beat-panel" role="tabpanel" aria-live="polite">
+            <div class="journey__art" id="beat-art" aria-hidden="true"></div>
+            <div class="journey__text">
+              <p class="journey__q" id="beat-q">“When were you born?”</p>
+              <p class="journey__d" id="beat-d">Scroll a year ruler and a seed drops into the soil. Your age becomes the roots of everything the tree shows you.</p>
+            </div>
+            <div class="journey__progress" aria-hidden="true"><span id="beat-bar"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PILL -->
+    <section class="section section--alt" id="pill" aria-labelledby="pill-title">
+      <div class="wrap split">
+        <div class="split__copy reveal">
+          <p class="kicker">Camera-dot floating pill</p>
+          <h2 id="pill-title" class="section__title">A quiet pill around your camera. A <span class="gold">+1</span> for every swipe.</h2>
+          <p class="section__lede">
+            While you scroll, still. wraps your Android front-camera dot in a small Dynamic&nbsp;Island-style pill.
+            Each Reel or Short you swipe past ticks a live <strong>+1</strong> — so you notice the count while it is happening, not hours later.
+          </p>
+          <ul class="ticks">
+            <li>Counts Instagram Reels, YouTube Shorts and Facebook Reels in real time</li>
+            <li>Today’s running total stays visible at a glance</li>
+            <li>Optional — switch counting off anytime</li>
+          </ul>
+        </div>
+        <div class="phone-demo reveal">
+          <div class="phone" id="phone">
+            <div class="phone__screen">
+              <div class="island" id="island">
+                <span class="island__app" id="island-app">Reels</span>
+                <span class="island__cam" aria-hidden="true"></span>
+                <span class="island__count"><span class="island__plus" id="island-plus">+1</span><b id="island-num">76</b></span>
+              </div>
+              <div class="reel" id="reel" aria-hidden="true">
+                <div class="reel__card"></div>
+                <div class="reel__card"></div>
+                <div class="reel__card"></div>
+              </div>
+            </div>
+          </div>
+          <div class="phone-demo__controls">
+            <button type="button" class="btn btn--primary" id="swipe-btn">Swipe a reel</button>
+            <div class="segment" role="group" aria-label="Media type">
+              <button type="button" class="segment__btn is-active" data-media="Reels" aria-pressed="true">Reels</button>
+              <button type="button" class="segment__btn" data-media="Shorts" aria-pressed="false">Shorts</button>
+            </div>
+          </div>
+          <p class="sr-only" aria-live="polite" id="pill-live"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- WIDGETS -->
+    <section class="section" id="widgets" aria-labelledby="widgets-title">
+      <div class="wrap split split--rev">
+        <div class="split__copy reveal">
+          <p class="kicker">Home-screen widgets</p>
+          <h2 id="widgets-title" class="section__title">Your tree, one glance from home.</h2>
+          <p class="section__lede">Two sizes, both live. Seconds spent today, a 24-segment vitality bar and the leaves still on the branch.</p>
+          <div class="segment segment--lg" role="group" aria-label="Widget size">
+            <button type="button" class="segment__btn is-active" data-widget="detailed" aria-pressed="true">Detailed · 4×2</button>
+            <button type="button" class="segment__btn" data-widget="compact" aria-pressed="false">Compact · 2×2</button>
+          </div>
+          <p class="fine">Preview uses sample data: <span id="w-sample">2h 34m</span> on social today.</p>
+        </div>
+        <div class="homescreen reveal" id="homescreen">
+          <div class="homescreen__clock"><span>9:41</span><small>Wednesday</small></div>
+          <div class="homescreen__grid" id="hs-grid">
+            <div class="widget widget--detailed" id="widget">
+              <div class="widget__art" id="widget-art"></div>
+              <div class="widget__body">
+                <div class="widget__head"><span class="widget__brand">still<i>.</i></span><span class="widget__tag" id="w-tag">Today · 2h 34m</span></div>
+                <div><div class="widget__num" id="w-num">9,258</div><div class="widget__cap" id="w-cap">seconds wasted today</div></div>
+                <div class="widget__vit" id="w-vit" role="img" aria-label="86 of 96 leaves left"></div>
+                <div class="widget__foot" id="w-foot"><span><b>86</b> / 96 leaves</span><span><b>76</b> reels</span><span><b>38</b> shorts</span></div>
+              </div>
+            </div>
+            <span class="hs-app" aria-hidden="true"></span><span class="hs-app" aria-hidden="true"></span>
+            <span class="hs-app" aria-hidden="true"></span><span class="hs-app" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRIVACY -->
+    <section class="section section--alt" id="privacy" aria-labelledby="privacy-title">
+      <div class="wrap">
+        <header class="section__head reveal">
+          <p class="kicker">100% on-device</p>
+          <h2 id="privacy-title" class="section__title">Your tree never leaves your phone.</h2>
+          <p class="section__lede">still. reads the same numbers Android’s Digital Wellbeing already keeps — and nothing else goes anywhere.</p>
+        </header>
+        <ul class="privacy-grid">
+          <li class="privacy-card reveal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/></svg>
+            <h3>Digital Wellbeing data</h3>
+            <p>Screen time comes from Android’s <code>UsageStatsManager</code>, with your permission, read locally.</p>
+          </li>
+          <li class="privacy-card reveal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.2 7-5.2s5.8 1.6 7 5.2"/><path d="M4 4l16 16"/></svg>
+            <h3>Zero accounts</h3>
+            <p>No sign-up, no login, no email. Open the app and plant your seed.</p>
+          </li>
+          <li class="privacy-card reveal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.3 4.4 4.4 0 0 0 7 18Z"/><path d="M4 4l16 16"/></svg>
+            <h3>Zero cloud tracking</h3>
+            <p>No servers, no analytics on your habits. Your history stays in storage on your phone.</p>
+          </li>
+          <li class="privacy-card reveal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4.5-2.2-7-5.6-7-10V5.5L12 3l7 2.5V11c0 4.4-2.5 7.8-7 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+            <h3>Yours to delete</h3>
+            <p>Uninstall the app and every leaf goes with it. There is nothing left anywhere else.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CLOSING -->
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="wrap closing__inner reveal">
+        <img src="assets/logo-mark.svg" width="72" height="72" alt="" class="closing__mark">
+        <h2 id="closing-title" class="closing__title">Keep a few more leaves today.</h2>
+        <p class="closing__lede">still. is coming to Android.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <a class="brand brand--sm" href="#top" aria-label="still. back to top">
+        <img class="brand__mark" src="assets/logo-mark.svg" width="26" height="26" alt="">
+        <span class="brand__word">still<span class="brand__dot">.</span></span>
+      </a>
+      <p>Made by <a href="https://zameel7.me" rel="author">zameel7.me</a></p>
+      <p class="site-footer__fine">No cookies. No analytics. Just a tree.</p>
+    </div>
+  </footer>
+</body>
+</html>

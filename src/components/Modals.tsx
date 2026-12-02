@@ -1,0 +1,395 @@
+import React, { useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  openAccessibilitySettings,
+  openOverlaySettings,
+  openUsageAccessSettings,
+  PermissionsStatus,
+  triggerPlusOnePulse,
+} from '../../modules/still-tracker';
+import { formatDuration, StillState, TrackedApp } from '../state/useStillStore';
+import { ThemePalette } from '../theme/tokens';
+import { AppIcon } from './Icons';
+
+export function SettingsModal({
+  visible,
+  onClose,
+  state,
+  pal,
+  permissions,
+  apps,
+  onUpdate,
+  onToggleApp,
+  onReplayOnboarding,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  state: StillState;
+  pal: ThemePalette;
+  permissions: PermissionsStatus;
+  apps: TrackedApp[];
+  onUpdate: (patch: Partial<StillState>) => void;
+  onToggleApp: (pkg: string) => void;
+  onReplayOnboarding: () => void;
+}) {
+  const [showAllApps, setShowAllApps] = useState(false);
+  const visibleApps = showAllApps ? apps : apps.filter((a) => a.isKnownSocial || a.enabled);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { backgroundColor: pal.surface, borderColor: pal.border }]}>
+          <View style={[styles.handle, { backgroundColor: pal.border }]} />
+          <View style={styles.sheetHeader}>
+            <Text style={[styles.sheetTitle, { color: pal.ink }]}>Settings</Text>
+            <Pressable onPress={onClose}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.accent }}>Done</Text>
+            </Pressable>
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingBottom: 24 }}>
+            {/* Theme */}
+            <View>
+              <Text style={[styles.secLabel, { color: pal.muted }]}>Appearance</Text>
+              <View style={[styles.segmentControl, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
+                {(['dark', 'light'] as const).map((mode) => {
+                  const active = state.theme === mode;
+                  return (
+                    <Pressable
+                      key={mode}
+                      style={[styles.segmentBtn, active && { backgroundColor: pal.surface2 }]}
+                      onPress={() => onUpdate({ theme: mode })}
+                    >
+                      <Text style={{ fontSize: 13.5, fontWeight: '600', color: active ? pal.ink : pal.muted }}>
+                        {mode === 'dark' ? 'Dark' : 'Light'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Android Native Permissions */}
+            <View>
+              <Text style={[styles.secLabel, { color: pal.muted }]}>On-Device Permissions</Text>
+              <View style={{ gap: 8 }}>
+                <Pressable
+                  style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                  onPress={() => openUsageAccessSettings()}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Digital Wellbeing (Usage Access)</Text>
+                    <Text style={{ fontSize: 12, color: pal.muted }}>Reads daily app time locally</Text>
+                  </View>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: permissions.usageAccess ? pal.accent : pal.danger }}>
+                    {permissions.usageAccess ? 'Allowed ✓' : 'Grant'}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                  onPress={() => openOverlaySettings()}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Camera-Dot Floating Pill</Text>
+                    <Text style={{ fontSize: 12, color: pal.muted }}>Display over other apps</Text>
+                  </View>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: permissions.overlay ? pal.accent : pal.danger }}>
+                    {permissions.overlay ? 'Allowed ✓' : 'Grant'}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                  onPress={() => openAccessibilitySettings()}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Reels & Shorts +1 Counter</Text>
+                    <Text style={{ fontSize: 12, color: pal.muted }}>Accessibility swipe detector</Text>
+                  </View>
+                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: permissions.accessibility ? pal.accent : pal.danger }}>
+                    {permissions.accessibility ? 'Active ✓' : 'Enable'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Toggles */}
+            <View style={{ gap: 8 }}>
+              <View style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Count Reels & Shorts</Text>
+                <Switch
+                  value={state.countMedia}
+                  onValueChange={(v) => onUpdate({ countMedia: v })}
+                  trackColor={{ false: pal.track, true: pal.accent }}
+                  thumbColor={pal.onAccent}
+                />
+              </View>
+              <View style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
+                <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Show Camera-Dot Pill in Apps</Text>
+                <Switch
+                  value={state.overlayEnabled}
+                  onValueChange={(v) => onUpdate({ overlayEnabled: v })}
+                  trackColor={{ false: pal.track, true: pal.accent }}
+                  thumbColor={pal.onAccent}
+                />
+              </View>
+            </View>
+
+            {/* Connected Apps */}
+            <View>
+              <View style={[styles.sheetHeader, { marginBottom: 8 }]}>
+                <Text style={[styles.secLabel, { color: pal.muted, marginBottom: 0 }]}>Connected Apps</Text>
+                <Pressable onPress={() => setShowAllApps((s) => !s)}>
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: pal.accent }}>
+                    {showAllApps ? 'Social only' : 'Show all installed'}
+                  </Text>
+                </Pressable>
+              </View>
+              <View style={{ gap: 8 }}>
+                {visibleApps.map((app) => (
+                  <View
+                    key={app.packageName}
+                    style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <AppIcon packageName={app.packageName} color={pal.accent} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>{app.name}</Text>
+                        <Text style={{ fontSize: 11, color: pal.muted }} numberOfLines={1}>
+                          {formatDuration(app.seconds)} today
+                        </Text>
+                      </View>
+                    </View>
+                    <Switch
+                      value={app.enabled}
+                      onValueChange={() => onToggleApp(app.packageName)}
+                      trackColor={{ false: pal.track, true: pal.accent }}
+                      thumbColor={pal.onAccent}
+                    />
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <Pressable
+              style={[styles.secondaryBtn, { backgroundColor: pal.surface2, borderColor: pal.border }]}
+              onPress={() => {
+                onClose();
+                onReplayOnboarding();
+              }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Replay Onboarding Flow</Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+export function LiveTrackerModal({
+  visible,
+  onClose,
+  state,
+  pal,
+  permissions,
+  foregroundPkg,
+  onUpdate,
+  onShowToast,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  state: StillState;
+  pal: ThemePalette;
+  permissions: PermissionsStatus;
+  foregroundPkg: string;
+  onUpdate: (patch: Partial<StillState>) => void;
+  onShowToast: (msg: string) => void;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { backgroundColor: pal.surface, borderColor: pal.border, maxHeight: '62%' }]}>
+          <View style={[styles.handle, { backgroundColor: pal.border }]} />
+          <View style={styles.sheetHeader}>
+            <View>
+              <Text style={[styles.sheetTitle, { color: pal.ink }]}>Live Background Tracker</Text>
+              <Text style={{ fontSize: 12, color: pal.muted }}>
+                {permissions.serviceRunning ? 'Foreground service active' : 'Service idle'} ·{' '}
+                {foregroundPkg || 'On-device'}
+              </Text>
+            </View>
+            <Pressable onPress={onClose}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.accent }}>Close</Text>
+            </Pressable>
+          </View>
+
+          <View style={{ gap: 10 }}>
+            <Pressable
+              style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+              onPress={() => onUpdate({ running: !state.running })}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>
+                {state.running ? 'Tracking Active (Tap to Pause)' : 'Tracking Paused (Tap to Resume)'}
+              </Text>
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: pal.accent }}>
+                {state.running ? 'ON' : 'OFF'}
+              </Text>
+            </Pressable>
+
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable
+                style={[styles.secondaryBtn, { flex: 1, backgroundColor: pal.surface2, borderColor: pal.border }]}
+                onPress={() => {
+                  triggerPlusOnePulse('reel');
+                  onShowToast('+1 Reel recorded');
+                }}
+              >
+                <Text style={{ fontSize: 13.5, fontWeight: '600', color: pal.ink }}>Test +1 Reel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.secondaryBtn, { flex: 1, backgroundColor: pal.surface2, borderColor: pal.border }]}
+                onPress={() => {
+                  triggerPlusOnePulse('short');
+                  onShowToast('+1 Short recorded');
+                }}
+              >
+                <Text style={{ fontSize: 13.5, fontWeight: '600', color: pal.ink }}>Test +1 Short</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+export function MediaBreakdownModal({
+  visible,
+  onClose,
+  pal,
+  apps,
+  totals,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  pal: ThemePalette;
+  apps: TrackedApp[];
+  totals: { reels: number; shorts: number };
+}) {
+  const mediaApps = apps.filter((a) => a.isKnownSocial).slice(0, 5);
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { backgroundColor: pal.surface, borderColor: pal.border, maxHeight: '65%' }]}>
+          <View style={[styles.handle, { backgroundColor: pal.border }]} />
+          <View style={styles.sheetHeader}>
+            <View>
+              <Text style={[styles.sheetTitle, { color: pal.ink }]}>Short-Form Breakdown</Text>
+              <Text style={{ fontSize: 12, color: pal.muted }}>
+                {totals.reels} reels · {totals.shorts} shorts today
+              </Text>
+            </View>
+            <Pressable onPress={onClose}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.accent }}>Close</Text>
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 16 }}>
+            {mediaApps.map((app) => (
+              <View
+                key={app.packageName}
+                style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <AppIcon packageName={app.packageName} color={pal.accent} />
+                  <View>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>{app.name}</Text>
+                    <Text style={{ fontSize: 11.5, color: pal.muted }}>{app.mediaType}</Text>
+                  </View>
+                </View>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: pal.ink }}>
+                  {app.packageName === 'com.google.android.youtube' ? `${app.shorts} shorts` : `${app.reels} reels`}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.52)',
+  },
+  sheet: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 24,
+    maxHeight: '84%',
+  },
+  handle: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  sheetTitle: {
+    fontSize: 19,
+    fontWeight: '700',
+  },
+  secLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  segmentControl: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  segmentBtn: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  permCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 13,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 10,
+  },
+  secondaryBtn: {
+    minHeight: 46,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+});

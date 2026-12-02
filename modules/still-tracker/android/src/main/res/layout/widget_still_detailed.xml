@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Detailed 4x2: tree column left (112dp art, 14dp in from the edge, rooted in a 24dp soil strip), readout right.
+     The soil strip runs edge-to-edge; reels / shorts sit in it like labels planted in the soil. -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_detailed_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_dark"
+    android:clipToOutline="true">
+
+    <!-- Horizontally uniform soil strip: stretching it sideways never distorts anything -->
+    <ImageView
+        android:id="@+id/widget_detailed_soil"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no" />
+
+    <!-- Tree bitmap is rendered at its exact dp size, so wrap_content shows it 1:1 -->
+    <ImageView
+        android:id="@+id/widget_detailed_tree"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentStart="true"
+        android:scaleType="fitXY"
+        android:contentDescription="Botanical vitality tree" />
+
+    <TextView
+        android:id="@+id/widget_detailed_leaves"
+        android:layout_width="112dp"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_alignParentStart="true"
+        android:layout_marginStart="14dp"
+        android:layout_marginBottom="6dp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="96 / 96 leaves left"
+        android:textColor="#B3EFE6D3"
+        android:textSize="10.5dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="134dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="17dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="true"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_detailed_brand"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/manrope_bold"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.05"
+                android:text="still."
+                android:textColor="#B5C99F"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/widget_detailed_duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="Today · 0h 0m"
+                android:textColor="#A9B5A4"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/widget_detailed_seconds"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/manrope_bold"
+            android:textStyle="bold"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.04"
+            android:maxLines="1"
+            android:text="0"
+            android:textColor="#EFF1E9"
+            android:textSize="34sp" />
+
+        <TextView
+            android:id="@+id/widget_detailed_caption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="seconds wasted today"
+            android:textColor="#A9B5A4"
+            android:textSize="11.5sp" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/widget_detailed_vitality"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:scaleType="fitXY"
+            android:contentDescription="Leaf vitality bar" />
+
+        <!-- Foot row is exactly the soil strip -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_detailed_reels"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="0 reels"
+                android:textColor="#B3EFE6D3"
+                android:textSize="11.5dp" />
+
+            <TextView
+                android:id="@+id/widget_detailed_shorts"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="0 shorts"
+                android:textColor="#B3EFE6D3"
+                android:textSize="11.5dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+</RelativeLayout>
