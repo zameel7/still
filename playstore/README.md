@@ -12,6 +12,8 @@ All graphics in this folder match Google Play Console specifications:
 ## Regenerating previews
 Edit captions in `preview-src/template.html` (`SLIDES`), then run `./preview-src/render.sh` (headless Chrome, fonts bundled in `preview-src/fonts/`). Notification icons in the status bar are masked automatically.
 
+Full listing copy (name, descriptions, App content answers, declarations): see `LISTING.md`.
+
 ## Store Links & Metadata
 - **Privacy Policy URL:** `https://still.zameel7.me/privacy.html`
 - **Website / Support URL:** `https://still.zameel7.me`

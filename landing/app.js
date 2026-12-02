@@ -17,6 +17,12 @@
     if (!h) return m + 'm';
     return m ? h + 'h ' + m + 'm' : h + 'h';
   }
+  function el(name, attrs, parent) {
+    var n = document.createElementNS(SVGNS, name);
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
 
   /* ------------------------------------------------------------ */
   /* Theme                                                         */
@@ -43,255 +49,181 @@
   }
 
   /* ------------------------------------------------------------ */
-  /* Tree builder (shared by hero + widget)                        */
+  /* Storybook oak: 8 foliage clumps, 96 leaves (12 per clump)     */
+  /* viewBox 0 0 560 520, trunk base sits on y = 520               */
   /* ------------------------------------------------------------ */
-  var LEAF_D = 'M-10 0C-5.5-6.4 5.5-6.4 10 0 5.5 6.4-5.5 6.4-10 0Z';
-  var LEAF_VARS = ['--leaf-1', '--leaf-2', '--leaf-3', '--leaf-4'];
+  var OAK = { base: '#4f6b3a', mid: '#6f8f4f', hi: '#9dbb75', leaf: '#bdd194', rib: '#5f7d45', bark: '#6b5442', barkHi: '#8a6b52' };
+  var CLUMPS = [
+    // back layer
+    { x: 280, y: 168, r: 86, layer: 0 }, { x: 178, y: 236, r: 74, layer: 0 }, { x: 382, y: 236, r: 74, layer: 0 },
+    // middle layer
+    { x: 136, y: 330, r: 64, layer: 1 }, { x: 280, y: 282, r: 84, layer: 1 }, { x: 424, y: 330, r: 64, layer: 1 },
+    // front layer
+    { x: 212, y: 380, r: 58, layer: 2 }, { x: 350, y: 384, r: 58, layer: 2 }
+  ];
+  var PER = TOTAL / CLUMPS.length; // 12
+  var BLADE = 'M-10 0C-5.6-6.2 5.6-6.2 10 0 5.6 6.2-5.6 6.2-10 0Z';
 
-  function el(name, attrs, parent) {
-    var n = document.createElementNS(SVGNS, name);
-    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]);
-    if (parent) parent.appendChild(n);
-    return n;
-  }
-
-  // 96 leaf slots spread over a three-lobed crown using a jittered sunflower spiral.
-  var SLOTS = (function () {
+  var LEAVES = (function () {
     var out = [];
-    var golden = Math.PI * (3 - Math.sqrt(5));
-    var i = 0, n = 0;
-    while (out.length < TOTAL && n < 2000) {
-      var r = Math.sqrt((n + 0.5) / 150);
-      var a = n * golden;
-      var x = 200 + Math.cos(a) * r * 150 + (seeded(n, 2) - 0.5) * 10;
-      var y = 142 + Math.sin(a) * r * 108 + (seeded(n, 3) - 0.5) * 10;
-      n++;
-      // inside the union of three lobes?
-      var inLobe = function (cx, cy, rx, ry) { var dx = (x - cx) / rx, dy = (y - cy) / ry; return dx * dx + dy * dy <= 1; };
-      if (!(inLobe(200, 112, 92, 78) || inLobe(138, 162, 78, 64) || inLobe(262, 162, 78, 64))) continue;
-      out.push({ x: x, y: y, rot: seeded(i, 5) * 180 - 90, s: 0.85 + seeded(i, 7) * 0.35, c: LEAF_VARS[Math.floor(seeded(i, 11) * 4)], order: seeded(i, 13) });
-      i++;
-    }
-    // shed order: outer + random-ish leaves go first
-    var ranked = out.map(function (s, idx) { return { idx: idx, k: s.order * 0.6 + (Math.abs(s.x - 200) / 160) * 0.4 + (s.y < 120 ? 0.15 : 0) }; });
-    ranked.sort(function (a, b) { return b.k - a.k; });
-    ranked.forEach(function (r, rank) { out[r.idx].rank = rank; });
-    out.forEach(function (s, idx) {
-      s.gx = 70 + seeded(idx, 17) * 260;
-      s.gy = 322 + seeded(idx, 19) * 18;
-      s.grot = seeded(idx, 23) * 360;
+    CLUMPS.forEach(function (c, ci) {
+      for (var k = 0; k < PER; k++) {
+        var i = ci * PER + k;
+        var a = seeded(i, 3) * Math.PI * 2;
+        var d = c.r * (0.3 + seeded(i, 5) * 0.62);
+        var x = c.x + Math.cos(a) * d;
+        var y = c.y + Math.sin(a) * d * 0.9;
+        var rot = seeded(i, 7) * 360;
+        var gx = Math.max(40, Math.min(520, x + (seeded(i, 11) - 0.5) * 160));
+        out.push({
+          clump: ci, x: x, y: y, rot: rot, s: 0.85 + seeded(i, 13) * 0.45,
+          gx: gx, gy: 512 + seeded(i, 17) * 12, grot: rot + 140 + seeded(i, 19) * 160,
+          key: c.layer * 0.32 + seeded(i, 23) * 0.68 + (y > c.y ? 0.06 : 0)
+        });
+      }
     });
+    // lower key sheds first: back clumps and lower leaves go early
+    out.map(function (l, idx) { return { idx: idx, k: l.key }; })
+      .sort(function (a, b) { return a.k - b.k; })
+      .forEach(function (r, rank) { out[r.idx].rank = rank; });
     return out;
   })();
 
-  function buildTree(container, opts) {
+  function buildClump(c, ci, parent) {
+    var g = el('g', { class: 't-clump', style: 'transform-origin:' + c.x + 'px ' + c.y + 'px' }, parent);
+    el('circle', { cx: c.x, cy: c.y, r: (c.r * 0.6).toFixed(1), fill: OAK.base }, g);
+    for (var k = 0; k < 6; k++) {
+      var a = (k / 6) * Math.PI * 2 + seeded(ci, 31) * 2;
+      el('circle', {
+        cx: (c.x + Math.cos(a) * c.r * 0.5).toFixed(1), cy: (c.y + Math.sin(a) * c.r * 0.42).toFixed(1),
+        r: (c.r * (0.4 + seeded(ci * 7 + k, 37) * 0.12)).toFixed(1), fill: OAK.base
+      }, g);
+    }
+    var mx = c.x - c.r * 0.12, my = c.y - c.r * 0.16;
+    for (var j = 0; j < 4; j++) {
+      var b = (j / 4) * Math.PI * 2 + seeded(ci, 41) * 3;
+      el('circle', {
+        cx: (mx + Math.cos(b) * c.r * 0.28).toFixed(1), cy: (my + Math.sin(b) * c.r * 0.22).toFixed(1),
+        r: (c.r * (0.32 + seeded(ci * 5 + j, 43) * 0.08)).toFixed(1), fill: OAK.mid
+      }, g);
+    }
+    el('circle', { cx: (c.x - c.r * 0.3).toFixed(1), cy: (c.y - c.r * 0.36).toFixed(1), r: (c.r * 0.2).toFixed(1), fill: OAK.hi }, g);
+    el('circle', { cx: (c.x - c.r * 0.08).toFixed(1), cy: (c.y - c.r * 0.44).toFixed(1), r: (c.r * 0.13).toFixed(1), fill: OAK.hi }, g);
+    return g;
+  }
+
+  function buildOak(container, opts) {
     opts = opts || {};
-    var svg = el('svg', { viewBox: '0 0 400 368', 'aria-hidden': 'true', focusable: 'false' });
-    el('ellipse', { cx: 200, cy: 333, rx: 170, ry: 16, style: 'fill:var(--ground)' }, svg);
-    // trunk + branches
-    el('path', { d: 'M188 336C192 300 192 262 190 226 175 205 150 192 128 178M190 226C195 205 197 178 198 150M195 186C214 172 240 162 268 158M198 150C188 130 176 116 160 106M198 150C210 128 228 116 246 104M198 160C200 140 202 118 200 92', style: 'fill:none;stroke:var(--bark-hi);stroke-width:7;stroke-linecap:round;stroke-linejoin:round' }, svg);
-    el('path', { d: 'M178 338C186 300 186 262 184 226L196 224C198 262 198 300 212 338Z', style: 'fill:var(--bark-hi)' }, svg);
-    var g = el('g', {}, svg);
-    var leaves = SLOTS.map(function (s) {
-      var p = el('path', { d: LEAF_D, class: 'leaf', style: 'fill:var(' + s.c + ')' }, g);
-      p.__slot = s;
-      return p;
+    var svg = el('svg', { viewBox: '0 0 560 520', 'aria-hidden': 'true', focusable: 'false' });
+    var canopy = el('g', { class: 't-canopy' }, svg);
+    // trunk with flared roots + highlight
+    el('path', { d: 'M226 532Q258 522 262 470C265 430 267 400 268 372L292 372C293 400 295 430 298 470Q302 522 334 532Z', fill: OAK.bark }, canopy);
+    el('path', { d: 'M272 520C274 470 276 420 277 380', fill: 'none', stroke: OAK.barkHi, 'stroke-width': 5, 'stroke-linecap': 'round', opacity: '.8' }, canopy);
+    // branches to every clump
+    var br = el('g', { fill: 'none', stroke: OAK.bark, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, canopy);
+    [['M278 392C252 336 222 290 186 250', 15], ['M282 392C308 336 338 290 374 250', 15], ['M280 380C280 330 281 290 280 250', 17],
+     ['M274 420C232 392 190 360 142 334', 11], ['M286 420C328 392 370 360 418 334', 11],
+     ['M276 412C258 400 238 390 216 382', 9], ['M284 412C302 400 324 392 346 386', 9]]
+      .forEach(function (b) { el('path', { d: b[0], 'stroke-width': b[1] }, br); });
+    var clumpEls = CLUMPS.map(function (c, ci) { return buildClump(c, ci, canopy); });
+
+    var leafLayer = el('g', {}, svg);
+    var leafEls = LEAVES.map(function (l) {
+      var g = el('g', { class: 't-leaf' }, leafLayer);
+      el('path', { d: BLADE, fill: OAK.leaf, class: 'blade' }, g);
+      el('path', { d: 'M-8 0H8', stroke: OAK.rib, 'stroke-width': 1.2, 'stroke-linecap': 'round', opacity: '.7' }, g);
+      g.__l = l;
+      return g;
     });
+
+    if (opts.drift) {
+      var dg = el('g', { transform: 'translate(372 300)' }, svg);
+      el('path', { d: BLADE, fill: '#d8b45e', class: 't-drift' }, dg);
+    }
+
     container.innerHTML = '';
     container.appendChild(svg);
-    var api = {
+
+    return {
       set: function (shed) {
-        leaves.forEach(function (p) {
-          var s = p.__slot;
-          var off = s.rank < shed;
-          p.classList.toggle('is-shed', off);
-          p.style.transform = off
-            ? 'translate(' + s.gx.toFixed(1) + 'px,' + s.gy.toFixed(1) + 'px) rotate(' + s.grot.toFixed(0) + 'deg) scale(' + (s.s * 0.9).toFixed(2) + ',' + (s.s * 0.5).toFixed(2) + ')'
-            : 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px) rotate(' + s.rot.toFixed(0) + 'deg) scale(' + s.s.toFixed(2) + ')';
-          p.style.transitionDelay = off ? ((s.rank % 12) * 25) + 'ms' : '0ms';
+        var left = CLUMPS.map(function () { return 0; });
+        leafEls.forEach(function (g) {
+          var l = g.__l, off = l.rank < shed;
+          if (!off) left[l.clump]++;
+          g.classList.toggle('is-shed', off);
+          g.classList.toggle('is-gone', off && l.rank < shed - 20);
+          g.querySelector('.blade').setAttribute('fill', off ? '#d8b45e' : OAK.leaf);
+          g.style.transform = off
+            ? 'translate(' + l.gx.toFixed(1) + 'px,' + l.gy.toFixed(1) + 'px) rotate(' + l.grot.toFixed(0) + 'deg) scale(' + (l.s * 0.9).toFixed(2) + ',' + (l.s * 0.55).toFixed(2) + ')'
+            : 'translate(' + l.x.toFixed(1) + 'px,' + l.y.toFixed(1) + 'px) rotate(' + l.rot.toFixed(0) + 'deg) scale(' + l.s.toFixed(2) + ')';
+          g.style.transitionDelay = off ? ((l.rank % 10) * 40) + 'ms' : '0ms';
+        });
+        clumpEls.forEach(function (c, ci) {
+          var f = left[ci] / PER;
+          c.style.opacity = f > 0 ? (0.55 + 0.45 * f).toFixed(2) : '0';
+          c.style.transform = 'scale(' + (0.82 + 0.18 * f).toFixed(3) + ')';
         });
       }
     };
-    api.set(opts.shed || 0);
-    return api;
   }
 
   /* ------------------------------------------------------------ */
-  /* Hero: 96-leaf slider                                          */
+  /* Hero: scrub the day                                           */
   /* ------------------------------------------------------------ */
   var stage = $('#tree-stage');
   var range = $('#tree-range');
   if (stage && range) {
-    var tree = buildTree(stage, { shed: 0 });
+    var tree = buildOak(stage, { drift: !reduceMotion });
     var outTime = $('#tree-time'), outLeft = $('#tree-left'), outShed = $('#tree-shed');
     var update = function () {
       var shed = parseInt(range.value, 10) || 0;
       tree.set(shed);
       range.style.setProperty('--p', (shed / TOTAL * 100) + '%');
       outTime.textContent = fmtDuration(shed * 15);
-      outLeft.textContent = (TOTAL - shed) + ' / 96 leaves';
+      outLeft.textContent = (TOTAL - shed) + ' of 96 leaves left';
       outShed.textContent = shed === 1 ? '1 leaf' : shed + ' leaves';
       stage.setAttribute('aria-label', 'An oak tree with ' + (TOTAL - shed) + ' of 96 leaves still on the branches');
       range.setAttribute('aria-valuetext', fmtDuration(shed * 15) + ' on social media, ' + shed + ' leaves fallen');
     };
     range.addEventListener('input', update);
-    // gentle intro: leaves fall to the default position once the card is visible
     var target = parseInt(range.value, 10);
     range.value = 0; update();
-    setTimeout(function () { range.value = target; update(); }, reduceMotion ? 0 : 700);
+    setTimeout(function () { range.value = target; update(); }, reduceMotion ? 0 : 900);
   }
 
-  /* ------------------------------------------------------------ */
-  /* Journey: 4 beats                                               */
-  /* ------------------------------------------------------------ */
-  var BEATS = [
-    { q: '“When were you born?”', d: 'Scroll a year ruler and a seed drops into the soil. Your age becomes the roots of everything the tree shows you.' },
-    { q: '“When did you go online?”', d: 'Pick the year of your first device and your first social account. Water pours, and a sapling grows into your years online.' },
-    { q: '“Which apps drain your tree?”', d: 'Choose the apps that count — Instagram, YouTube, Facebook, WhatsApp and more — and opt in to counting Reels & Shorts.' },
-    { q: '“Here is what your tree sees.”', d: 'Your live oak: 96 leaves for today, one falling for every 15 minutes social media takes. Tomorrow it grows back.' }
-  ];
-  var ground = '<ellipse cx="160" cy="262" rx="120" ry="14" style="fill:var(--ground)"/>';
-  var leafAt = function (x, y, r, c, cls) { return '<path class="' + (cls || '') + '" d="' + LEAF_D + '" transform="translate(' + x + ' ' + y + ') rotate(' + r + ')" style="fill:var(' + c + ')"/>'; };
-  function crown(n, scale) {
-    var s = '';
-    for (var i = 0; i < n; i++) {
-      var a = i * 2.39996, r = Math.sqrt((i + 0.5) / n) * 70 * scale;
-      s += leafAt((160 + Math.cos(a) * r * 1.25).toFixed(1), (140 + Math.sin(a) * r * 0.9).toFixed(1), Math.round(seeded(i, 31) * 180), LEAF_VARS[i % 4]);
-    }
-    return s;
-  }
-  var ART = [
-    function () {
-      return '<svg viewBox="0 0 320 320">' + ground +
-        '<path d="M110 262c10-22 90-22 100 0Z" style="fill:var(--bark)"/>' +
-        '<g class="b-seed"><ellipse cx="160" cy="236" rx="11" ry="15" transform="rotate(-18 160 236)" style="fill:var(--gold)"/><path d="M156 226q6 8 4 20" style="fill:none;stroke:var(--gold-deep);stroke-width:2;stroke-linecap:round"/></g>' +
-        '<text x="160" y="110" text-anchor="middle" style="font:800 46px Manrope,sans-serif;fill:var(--ink);letter-spacing:-2px">1998</text>' +
-        '<path d="M70 140h180" style="stroke:var(--border);stroke-width:2"/>' +
-        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (k) { return '<path d="M' + (70 + k * 18) + ' 140v' + (k % 5 ? 8 : 16) + '" style="stroke:var(--faint);stroke-width:2;stroke-linecap:round"/>'; }).join('') +
-        '</svg>';
-    },
-    function () {
-      return '<svg viewBox="0 0 320 320">' + ground +
-        '<g class="b-grow"><path d="M160 262C160 220 158 190 160 160" style="fill:none;stroke:var(--bark-hi);stroke-width:7;stroke-linecap:round"/>' +
-        leafAt(140, 178, -30, '--leaf-2') + leafAt(180, 168, 30, '--leaf-1') + leafAt(146, 150, -50, '--leaf-3') + leafAt(174, 140, 50, '--leaf-2') + leafAt(160, 128, 90, '--leaf-1') + '</g>' +
-        '<g transform="translate(212 46) rotate(18)"><path d="M0 20h46v34a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8Z" style="fill:var(--moss)"/><path d="M0 28-26 6" style="stroke:var(--moss);stroke-width:8;stroke-linecap:round"/><path d="M46 30q18 0 18 16t-18 12" style="fill:none;stroke:var(--moss);stroke-width:6"/></g>' +
-        '<g style="fill:var(--accent-bright)"><circle class="b-drop" cx="184" cy="66" r="4"/><circle class="b-drop" cx="174" cy="72" r="3.5"/><circle class="b-drop" cx="192" cy="78" r="3"/></g>' +
-        '</svg>';
-    },
-    function () {
-      var apps = [['R', 58, 70], ['S', 262, 70], ['F', 46, 190], ['W', 274, 190]];
-      return '<svg viewBox="0 0 320 320">' + ground +
-        apps.map(function (a) { return '<path d="M' + a[1] + ' ' + a[2] + 'L160 150" style="stroke:var(--border);stroke-width:2;stroke-dasharray:4 6"/>'; }).join('') +
-        '<path d="M156 262C158 220 158 190 160 160" style="fill:none;stroke:var(--bark-hi);stroke-width:8;stroke-linecap:round"/>' + crown(26, 0.62) +
-        apps.map(function (a, i) {
-          return '<g class="b-app" style="animation-delay:' + (i * 120) + 'ms;transform-origin:' + a[1] + 'px ' + a[2] + 'px"><rect x="' + (a[1] - 22) + '" y="' + (a[2] - 22) + '" width="44" height="44" rx="12" style="fill:var(--surface);stroke:var(--border)"/><text x="' + a[1] + '" y="' + (a[2] + 6) + '" text-anchor="middle" style="font:800 17px Manrope,sans-serif;fill:var(--accent)">' + a[0] + '</text></g>';
-        }).join('') +
-        '</svg>';
-    },
-    function () {
-      return '<svg viewBox="0 0 320 320">' + ground +
-        '<g class="b-sway"><path d="M152 262C156 222 156 196 158 170M158 196C172 186 186 180 204 176M157 186C144 178 130 170 116 168" style="fill:none;stroke:var(--bark-hi);stroke-width:8;stroke-linecap:round"/>' + crown(48, 1) + '</g>' +
-        '<g style="transform:translate(206px,140px)"><path class="b-fall" d="' + LEAF_D + '" style="fill:var(--gold)"/></g>' +
-        '<g style="transform:translate(120px,150px)"><path class="b-fall" d="' + LEAF_D + '" style="fill:var(--gold);animation-delay:1.6s"/></g>' +
-        '<g transform="translate(222 236)"><rect width="78" height="26" rx="13" style="fill:var(--surface);stroke:var(--border)"/><text x="39" y="17.5" text-anchor="middle" style="font:700 12px DM Sans,sans-serif;fill:var(--ink)">86 / 96</text></g>' +
-        '</svg>';
-    }
-  ];
-
-  var steps = $$('.journey__step');
-  var art = $('#beat-art'), qEl = $('#beat-q'), dEl = $('#beat-d'), bar = $('#beat-bar');
-  var textBox = qEl ? qEl.parentNode : null;
-  var beat = 0, autoplay = !reduceMotion, beatStart = 0, journeyVisible = false;
-  var BEAT_MS = 5600;
-
-  function showBeat(i, focus) {
-    beat = (i + BEATS.length) % BEATS.length;
-    steps.forEach(function (b, k) {
-      var on = k === beat;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-selected', String(on));
-      b.tabIndex = on ? 0 : -1;
-      if (on && focus) b.focus();
-    });
-    if (art) art.innerHTML = ART[beat]();
-    if (textBox) {
-      textBox.classList.add('is-out');
-      setTimeout(function () {
-        qEl.textContent = BEATS[beat].q;
-        dEl.textContent = BEATS[beat].d;
-        textBox.classList.remove('is-out');
-      }, 180);
-    }
-    beatStart = performance.now();
-  }
-  steps.forEach(function (b) {
-    b.addEventListener('click', function () { autoplay = false; if (bar) bar.style.width = '0'; showBeat(+b.dataset.beat); });
-    b.addEventListener('keydown', function (e) {
-      var d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-      if (d) { e.preventDefault(); autoplay = false; if (bar) bar.style.width = '0'; showBeat(beat + d, true); }
-    });
-  });
-  if (art) showBeat(0);
-  function tickJourney(now) {
-    if (autoplay && journeyVisible && bar) {
-      var p = (now - beatStart) / BEAT_MS;
-      if (p >= 1) { showBeat(beat + 1); p = 0; }
-      bar.style.width = (p * 100).toFixed(2) + '%';
-    } else if (!journeyVisible) {
-      beatStart = now - (parseFloat(bar && bar.style.width) || 0) / 100 * BEAT_MS;
-    }
-    requestAnimationFrame(tickJourney);
-  }
-  if (art) requestAnimationFrame(tickJourney);
+  /* Closing: an evening tree with a few leaves left */
+  var closingTree = $('#closing-tree');
+  if (closingTree) buildOak(closingTree).set(66);
 
   /* ------------------------------------------------------------ */
   /* Camera-dot pill + +1 counter                                  */
   /* ------------------------------------------------------------ */
   var island = $('#island'), num = $('#island-num'), plus = $('#island-plus'), reel = $('#reel'), appLabel = $('#island-app'), live = $('#pill-live');
-  var counts = { Reels: 76, Shorts: 38 }, media = 'Reels', reelIdx = 0, pillTimer = null, userSwiped = false;
+  var counts = { Reels: 9, Shorts: 4 }, media = 'Reels', reelIdx = 0, pillTimer = null, userSwiped = false;
+  function unit(n) { return (media === 'Reels' ? 'reel' : 'short') + (n === 1 ? '' : 's'); }
+  function renderPill() {
+    if (num) num.textContent = counts[media];
+    if (appLabel) appLabel.textContent = unit(counts[media]);
+    if (plus) plus.textContent = '+1 ' + unit(1);
+  }
   function swipe() {
     counts[media]++;
     reelIdx = (reelIdx + 1) % 3;
     if (reel) reel.style.transform = 'translateY(' + (-100 * reelIdx) + '%)';
-    if (num) num.textContent = counts[media];
+    renderPill();
     if (plus) { plus.classList.remove('is-bump'); void plus.offsetWidth; plus.classList.add('is-bump'); }
-    if (live && userSwiped) live.textContent = counts[media] + ' ' + media + ' today';
+    if (live && userSwiped) live.textContent = counts[media] + ' ' + unit(counts[media]) + ' today';
   }
   var swipeBtn = $('#swipe-btn');
-  if (swipeBtn) swipeBtn.addEventListener('click', function () { userSwiped = true; clearInterval(pillTimer); island.classList.add('is-open'); swipe(); });
+  if (swipeBtn) swipeBtn.addEventListener('click', function () { userSwiped = true; clearInterval(pillTimer); pillTimer = null; if (island) island.classList.add('is-open'); swipe(); });
   $$('[data-media]').forEach(function (b) {
     b.addEventListener('click', function () {
       media = b.dataset.media;
       $$('[data-media]').forEach(function (x) { var on = x === b; x.classList.toggle('is-active', on); x.setAttribute('aria-pressed', String(on)); });
-      if (appLabel) appLabel.textContent = media;
-      if (num) num.textContent = counts[media];
-      if (swipeBtn) swipeBtn.textContent = media === 'Reels' ? 'Swipe a reel' : 'Swipe a short';
+      renderPill();
     });
   });
-
-  /* ------------------------------------------------------------ */
-  /* Widgets: detailed / compact                                   */
-  /* ------------------------------------------------------------ */
-  var SAMPLE = { seconds: 9258, reels: 76, shorts: 38 };
-  var wShed = Math.min(TOTAL, Math.round(SAMPLE.seconds / 86400 * TOTAL));
-  var wLeft = TOTAL - wShed;
-  var widget = $('#widget'), wArt = $('#widget-art'), vit = $('#w-vit');
-  if (vit) {
-    var alive = Math.round(wLeft / 4);
-    vit.innerHTML = Array.apply(null, Array(24)).map(function (_, i) { return '<span class="' + (i < alive ? 'is-alive' : '') + '"></span>'; }).join('');
-  }
-  if (wArt) buildTree(wArt, { shed: wShed });
-  function setWidget(kind) {
-    if (!widget) return;
-    widget.className = 'widget widget--' + kind;
-    void widget.offsetWidth; // replay pop animation
-    $('#w-cap').textContent = kind === 'compact' ? 'seconds wasted' : 'seconds wasted today';
-    $('#w-tag').textContent = kind === 'compact' ? 'Today' : 'Today · ' + fmtDuration(Math.round(SAMPLE.seconds / 60));
-    $$('[data-widget]').forEach(function (b) { var on = b.dataset.widget === kind; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
-  }
-  $$('[data-widget]').forEach(function (b) { b.addEventListener('click', function () { setWidget(b.dataset.widget); }); });
-  var sample = $('#w-sample'); if (sample) sample.textContent = fmtDuration(Math.round(SAMPLE.seconds / 60));
-  setWidget('detailed');
+  renderPill();
 
   /* ------------------------------------------------------------ */
   /* Reveal + visibility-driven demos                              */
@@ -299,7 +231,6 @@
   var reveals = $$('.reveal');
   if (!('IntersectionObserver' in window)) {
     reveals.forEach(function (n) { n.classList.add('is-in'); });
-    journeyVisible = true;
     if (island) island.classList.add('is-open');
     return;
   }
@@ -310,14 +241,11 @@
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
   reveals.forEach(function (n) { io.observe(n); });
 
-  var journeyEl = $('.journey');
-  if (journeyEl) new IntersectionObserver(function (es) { journeyVisible = es[0].isIntersecting; }, { threshold: 0.25 }).observe(journeyEl);
-
   var phone = $('#phone');
   if (phone && island) new IntersectionObserver(function (es) {
     if (es[0].isIntersecting) {
       setTimeout(function () { island.classList.add('is-open'); }, 350);
-      if (!userSwiped && !reduceMotion && !pillTimer) pillTimer = setInterval(swipe, 2600);
+      if (!userSwiped && !reduceMotion && !pillTimer) pillTimer = setInterval(swipe, 2800);
     } else if (pillTimer) { clearInterval(pillTimer); pillTimer = null; }
   }, { threshold: 0.4 }).observe(phone);
 })();
