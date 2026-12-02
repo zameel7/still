@@ -121,6 +121,11 @@ class StillAccessibilityService : AccessibilityService() {
       AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
         val cls = event.className?.toString()?.lowercase() ?: ""
         val isPager = cls.contains("viewpager")
+        // YouTube's Shorts recycler reports no page index (fromIndex == -1), so it is counted by
+        // the scroll-distance path below. Its scroll arrives alongside not-important parent
+        // ViewGroup/FrameLayout scrolls; notificationTimeout must stay 0 in the service config or
+        // the system merges them and the recycler's event never reaches this callback.
+        val isYouTube = pkg == "com.google.android.youtube"
         if (!isPager && !cls.contains("recyclerview") && !cls.contains("listview")) return
 
         val from = event.fromIndex
@@ -151,10 +156,17 @@ class StillAccessibilityService : AccessibilityService() {
         }
 
         // No indices on this event: fall back to the scroll distance.
-        if (sinceLast < FALLBACK_GAP_MS) return
         val dy = kotlin.math.abs(event.scrollDeltaY)
         if (!isPager && dy < 40) return
+        if (sinceLast < FALLBACK_GAP_MS) {
+          // Rest of the swipe that was just counted: keep the content-signature path muted.
+          if (isYouTube) lastIndexEventByPkg[pkg] = now
+          return
+        }
         val kind = detectShortFormKind(pkg, event, now) ?: return
+        // Scroll events now drive YouTube's count, so the content-signature path stays off
+        // (it would otherwise add a second count for the same swipe).
+        if (isYouTube) lastIndexEventByPkg[pkg] = now
         debug { "scroll(no index) pkg=$pkg cls=$cls dy=$dy" }
         recordShortFormSwipe(pkg, kind, now)
       }

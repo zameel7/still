@@ -227,21 +227,68 @@ class StillTrackingService : Service() {
       .build()
   }
 
-  private fun getTopCameraCutoutRect(): Rect? {
+  /**
+   * A centred camera at the top of the screen. [punchHole] is true for a floating hole the pill
+   * can wrap around; false for a notch / waterdrop joined to the top edge, whose flared shoulders
+   * would cover the pill's inner ends, so the pill goes below it at [belowY] instead.
+   */
+  private class TopCamera(val rect: Rect, val punchHole: Boolean, val belowY: Int)
+
+  private fun getTopCamera(): TopCamera? {
     val wm = windowManager ?: return null
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-      val metrics = wm.currentWindowMetrics
-      val cutout = metrics.windowInsets.displayCutout ?: return null
-      val topRects = cutout.boundingRects
-      val screenW = metrics.bounds.width()
-      val statusTop = metrics.windowInsets.getInsets(WindowInsets.Type.statusBars()).top
-      // Look for a centered punch-hole or top-edge camera cutout
-      return topRects.firstOrNull { r ->
-        r.width() > 0 && r.height() > 0 && r.top <= max(statusTop, dp(56f)) &&
-          r.centerX() in (screenW / 4)..(screenW * 3 / 4)
+    val screenW = screenWidthPx()
+    val topRects: List<Rect>
+    val statusTop: Int
+    var cutoutObj: android.view.DisplayCutout? = null
+    when {
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+        val metrics = wm.currentWindowMetrics
+        val cutout = metrics.windowInsets.displayCutout ?: return null
+        cutoutObj = cutout
+        topRects = cutout.boundingRects
+        statusTop = metrics.windowInsets.getInsets(WindowInsets.Type.statusBars()).top
       }
+      // Android 9/10 phones (often a waterdrop notch) have no WindowMetrics. Without this the
+      // pill fell back to plain top-centre and sat right on the camera.
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+        @Suppress("DEPRECATION")
+        val cutout = wm.defaultDisplay.cutout ?: return null
+        topRects = cutout.boundingRects
+        statusTop = statusBarHeightPx()
+      }
+      Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> {
+        // Android 9 only exposes the cutout through an attached window's insets, so the first
+        // frame uses the fallback position and the next tick moves the pill onto the camera.
+        val cutout = overlayView?.rootWindowInsets?.displayCutout ?: return null
+        topRects = cutout.boundingRects
+        statusTop = statusBarHeightPx()
+      }
+      else -> return null
     }
-    return null
+    // Look for a centered punch-hole or top-edge camera cutout
+    val rect = topRects.firstOrNull { r ->
+      r.width() > 0 && r.height() > 0 && r.top <= max(statusTop, dp(56f)) &&
+        r.centerX() in (screenW / 4)..(screenW * 3 / 4)
+    } ?: return null
+    // Bounding rects can't tell the shapes apart: a punch-hole is also reported as a box from the
+    // top edge to the bottom of the status bar. The real outline can: a hole floats below the
+    // edge, a notch touches it. Before Android 12 there is no outline; notches are much wider
+    // than tall, punch-hole boxes are not.
+    val path = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) cutoutObj?.cutoutPath else null
+    val punchHole = if (path != null) {
+      val b = android.graphics.RectF()
+      @Suppress("DEPRECATION")
+      path.computeBounds(b, true)
+      b.isEmpty || b.top > dp(2f)
+    } else {
+      rect.width() < rect.height() * 3 / 2
+    }
+    return TopCamera(rect, punchHole, max(statusTop, rect.bottom) + dp(6f))
+  }
+
+  private fun statusBarHeightPx(): Int {
+    val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+    return if (id > 0) resources.getDimensionPixelSize(id) else dp(24f)
   }
 
   private fun ensureOverlayCreated(cutoutRect: Rect?) {
@@ -464,7 +511,9 @@ class StillTrackingService : Service() {
     // Host changed (service connected or went away): move the pill to the new window.
     if (overlayAttached && (attachedWm !== wm || attachedType != windowType)) removeOverlay()
 
-    val cutout = getTopCameraCutoutRect()
+    val camera = getTopCamera()
+    // Only a punch-hole is wrapped; for a notch the pill sits below it with no camera gap.
+    val cutout = camera?.rect?.takeIf { camera.punchHole }
     ensureOverlayCreated(cutout)
 
     val root = overlayView ?: return
@@ -533,7 +582,7 @@ class StillTrackingService : Service() {
         y = max(0, cutout.centerY() - measuredH / 2)
       } else {
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        y = dp(10f)
+        y = camera?.belowY ?: dp(10f)
       }
     }
 

@@ -30,13 +30,29 @@
     },
     "plugins": [
       "./plugins/withRootProjectName",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "-keep class com.still.tracker.** { *; }"
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
         "projectId": "f101ca5c-1387-4577-91d0-f38486e8aeac"
       }
     },
-    "owner": "zameel7"
+    "owner": "zameel7",
+    "updates": {
+      "url": "https://u.expo.dev/f101ca5c-1387-4577-91d0-f38486e8aeac"
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    }
   }
 }
