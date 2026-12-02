@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Manrope'; src: url(fonts/manrope.woff2) format('woff2'); font-weight: 200 800; }
+  @font-face { font-family: 'DM Sans'; src: url(fonts/dmsans.woff2) format('woff2'); font-weight: 100 1000; }
+
+  :root {
+    --bg: #171b17; --bg2: #0f120f; --ink: #eff1e9; --eyebrow: #b5c99f;
+    --hl-a: #b5c99f; --hl-b: #e2edcf; --hl-c: #f1e3b8; --hl-ink: #172014;
+    --dot: rgba(239, 241, 233, 0.07); --glow: rgba(181, 201, 159, 0.16);
+    --frame: #0b0d0b; --frame-rim: #2f382c; --mask: #171b17;
+  }
+  body.light {
+    --bg: #f4f5ee; --bg2: #e6e9dc; --ink: #1d241b; --eyebrow: #5c7a4a;
+    --hl-a: #3a5430; --hl-b: #4a6a3b; --hl-c: #6f8f55; --hl-ink: #f4f5ee;
+    --dot: rgba(29, 36, 27, 0.08); --glow: rgba(134, 164, 104, 0.22);
+    --frame: #1b201b; --frame-rim: #3a4535; --mask: #f4f5ee;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  body {
+    position: relative;
+    background:
+      radial-gradient(900px 700px at 50% 62%, var(--glow), transparent 70%),
+      radial-gradient(700px 600px at 92% 92%, var(--glow), transparent 70%),
+      linear-gradient(160deg, var(--bg) 0%, var(--bg) 45%, var(--bg2) 100%);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+  }
+  .dots {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(var(--dot) 1.6px, transparent 1.8px);
+    background-size: 36px 36px;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.55) 60%, #000 100%);
+  }
+
+  .copy { position: absolute; top: 96px; left: 0; right: 0; text-align: center; padding: 0 60px; }
+  .eyebrow {
+    font-weight: 700; font-size: 30px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--eyebrow);
+  }
+  h1 {
+    margin-top: 26px;
+    font-family: 'Manrope', sans-serif; font-weight: 800;
+    font-size: 92px; line-height: 1.08; letter-spacing: -0.045em;
+  }
+  h1 .hl {
+    display: inline-block; margin-top: 8px;
+    padding: 0 22px 8px;
+    border-radius: 18px;
+    color: var(--hl-ink);
+    background: linear-gradient(100deg, var(--hl-a) 0%, var(--hl-b) 62%, var(--hl-c) 100%);
+  }
+
+  .phone {
+    position: absolute; left: 50%; top: 462px;
+    width: 700px; transform: translateX(-50%);
+    padding: 20px;
+    border-radius: 78px;
+    background: var(--frame);
+    box-shadow:
+      0 0 0 3px var(--frame-rim),
+      0 60px 120px -30px rgba(0,0,0,.55),
+      0 30px 60px -20px rgba(0,0,0,.35);
+  }
+  .screen {
+    position: relative; width: 660px; border-radius: 58px; overflow: hidden;
+    aspect-ratio: 1080 / 2424;
+  }
+  .screen img { display: block; width: 100%; height: 100%; }
+  /* hides notification icons in the status bar (raw px 158–460 × 55–135) */
+  .mask {
+    position: absolute; background: var(--mask);
+    left: calc(158 / 1080 * 100%); width: calc(302 / 1080 * 100%);
+    top: calc(55 / 2424 * 100%); height: calc(80 / 2424 * 100%);
+  }
+</style>
+</head>
+<body>
+  <div class="dots"></div>
+  <div class="copy">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1><span id="l1"></span><br><span class="hl" id="l2"></span></h1>
+  </div>
+  <div class="phone"><div class="screen"><img id="shot"><div class="mask" id="mask"></div></div></div>
+
+<script>
+  const SLIDES = {
+    1: { file: '01-today-dark',       theme: 'dark',  eyebrow: 'One tree · one day',        l1: 'Your day has',     l2: '96 leaves.' },
+    2: { file: '02-today-light',      theme: 'light', eyebrow: '1 leaf = 15 min on social', l1: 'Scroll less.',     l2: 'Keep your tree.' },
+    3: { file: '03-reels-camera-pill',theme: 'dark',  eyebrow: 'Camera-dot pill',           l1: 'Count every reel', l2: 'as you swipe.', noMask: true },
+    4: { file: '04-connected-apps',   theme: 'dark',  eyebrow: 'Your apps, your rules',     l1: 'Choose what',      l2: 'sheds leaves.' },
+    5: { file: '05-home-widgets',     theme: 'light', eyebrow: 'Home screen widgets',       l1: 'Your tree,',       l2: 'always in sight.' },
+    6: { file: '06-weekly-insights',  theme: 'light', eyebrow: 'Weekly insights',           l1: 'See your week',    l2: 'at a glance.' },
+    7: { file: '07-lifetime-impact',  theme: 'light', eyebrow: 'Lifetime impact',           l1: 'Minutes add up',   l2: 'to years.' },
+    8: { file: '08-onboarding-story', theme: 'dark',  eyebrow: 'No accounts · 100% on-device', l1: 'Private by',  l2: 'design.' },
+  };
+  const n = new URLSearchParams(location.search).get('n') || '1';
+  const s = SLIDES[n];
+  document.body.className = s.theme;
+  document.getElementById('eyebrow').textContent = s.eyebrow;
+  document.getElementById('l1').textContent = s.l1;
+  document.getElementById('l2').textContent = s.l2;
+  document.getElementById('shot').src = `raw/${s.file}.png`;
+  if (s.noMask) document.getElementById('mask').remove();
+</script>
+</body>
+</html>

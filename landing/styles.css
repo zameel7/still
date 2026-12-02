@@ -420,8 +420,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 /* ---------- screenshots gallery ---------- */
 .shots-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
 }
 .shot-card {
   margin: 0;
@@ -441,10 +441,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .shot-card img {
   width: 100%;
   height: auto;
-  aspect-ratio: 1080 / 2424;
+  aspect-ratio: 9 / 16;
   object-fit: cover;
   border-radius: 15px;
-  background: #141814;
+  background: #131713;
 }
 .shot-card figcaption {
   display: grid;
