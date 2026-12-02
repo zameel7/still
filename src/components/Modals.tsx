@@ -8,6 +8,7 @@ import {
 } from '../../modules/still-tracker';
 import { formatDuration, StillState, TrackedApp } from '../state/useStillStore';
 import { ThemePalette } from '../theme/tokens';
+import { AccessibilityDisclosure } from './AccessibilityDisclosure';
 import { AppIcon } from './Icons';
 
 export function SettingsModal({
@@ -32,6 +33,7 @@ export function SettingsModal({
   onReplayOnboarding: () => void;
 }) {
   const [showAllApps, setShowAllApps] = useState(false);
+  const [a11yAsk, setA11yAsk] = useState(false);
   const visibleApps = showAllApps ? apps : apps.filter((a) => a.isKnownSocial || a.enabled);
 
   return (
@@ -101,7 +103,7 @@ export function SettingsModal({
 
                 <Pressable
                   style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
-                  onPress={() => openAccessibilitySettings()}
+                  onPress={() => (permissions.accessibility ? openAccessibilitySettings() : setA11yAsk(true))}
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Reels & Shorts +1 Counter</Text>
@@ -227,6 +229,16 @@ export function SettingsModal({
           </ScrollView>
         </View>
       </View>
+      <AccessibilityDisclosure
+        visible={a11yAsk}
+        pal={pal}
+        onAgree={() => {
+          setA11yAsk(false);
+          onUpdate({ countMedia: true });
+          openAccessibilitySettings();
+        }}
+        onDecline={() => setA11yAsk(false)}
+      />
     </Modal>
   );
 }

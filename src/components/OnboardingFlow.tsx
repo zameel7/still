@@ -8,6 +8,7 @@ import {
 } from '../../modules/still-tracker';
 import { CURRENT_YEAR, formatDuration, StillState, TrackedApp } from '../state/useStillStore';
 import { ThemePalette } from '../theme/tokens';
+import { AccessibilityDisclosure } from './AccessibilityDisclosure';
 import { AppIcon, LockIcon, ShieldLeafIcon } from './Icons';
 import { FullScreenReelsPreview } from './PillPreview';
 import { YearRuler } from './YearRuler';
@@ -64,6 +65,7 @@ export function OnboardingFlow({
   const step3Anim = useRef(new Animated.Value(permissions.usageAccess ? 1 : 0)).current;
 
   const [step5ControlsVisible, setStep5ControlsVisible] = useState(false);
+  const [a11yAsk, setA11yAsk] = useState(false);
   const step5SheetAnim = useRef(new Animated.Value(0)).current;
 
   const [snapshotReady, setSnapshotReady] = useState(false);
@@ -624,8 +626,8 @@ export function OnboardingFlow({
                 value={countOn}
                 onValueChange={(v) => {
                   if (v && !permissions.accessibility) {
-                    onUpdate({ countMedia: true });
-                    openAccessibilitySettings();
+                    // Prominent disclosure before the system settings hand-off (Play User Data policy)
+                    setA11yAsk(true);
                   } else {
                     onUpdate({ countMedia: v });
                   }
@@ -647,6 +649,16 @@ export function OnboardingFlow({
             </Text>
           </Animated.View>
         ) : null}
+        <AccessibilityDisclosure
+          visible={a11yAsk}
+          pal={pal}
+          onAgree={() => {
+            setA11yAsk(false);
+            onUpdate({ countMedia: true });
+            openAccessibilitySettings();
+          }}
+          onDecline={() => setA11yAsk(false)}
+        />
       </View>
     );
   }

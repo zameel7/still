@@ -64,7 +64,7 @@ A soft botanical look in dark and light themes, gentle animations, and no guilt 
 
 HOW STILL. USES PERMISSIONS
 • Usage access: reads the daily time Android's Digital Wellbeing already records for the apps you choose. Read locally, never uploaded.
-• Accessibility service (optional): only used to count Reels and Shorts swipes in the supported video apps. still. does not read your messages, passwords, typing or screen content, and nothing leaves your phone.
+• Accessibility service (optional): only used to count Reels and Shorts swipes in the video apps you choose. It reads scroll events and a few short on-screen labels, like a creator name, in memory to tell videos apart. It never reads messages, passwords or typing, and nothing is stored or sent.
 • Display over other apps (optional): only used to show the small camera-dot pill.
 You can turn the optional features off at any time in still.'s settings or in Android Settings.
 
@@ -102,6 +102,7 @@ Hello from still. 🌱
 | Target audience | 18+ (or 13+). Do not select under-13 groups (triggers Families policy) |
 | News app | No |
 | COVID-19 contact tracing | No |
+| Accessibility form | Usage: App functionality only. Collect/share personal or sensitive data via Accessibility: No (processed in memory on device, never transmitted). |
 | Data safety | Collects: No. Shares: No. (Data processed only on device does not count as "collected".) Encrypted in transit: N/A. Deletion request: N/A, no data leaves the device |
 | Government app | No |
 | Financial features | None |
@@ -113,7 +114,7 @@ The service is not an accessibility tool (`isAccessibilityTool` false), so Play 
 
 1. **In-app prominent disclosure** shown before sending the user to Accessibility settings, with an explicit accept button.
 2. **Declaration form text:**
-   > still. uses the AccessibilityService API only to count how many short-form videos (Instagram Reels, YouTube Shorts, Facebook Reels, TikTok) the user swipes past, so the app can show a +1 counter in an optional on-screen pill and in daily totals. The service listens for window-state and scroll events in those apps only. It does not read text, messages, passwords, form fields or keystrokes, and no data leaves the device. The feature is optional and the user enables it explicitly after an in-app disclosure.
+   > still. uses the AccessibilityService API only to count the short-form videos (Instagram Reels, YouTube Shorts, Facebook Reels, TikTok) the user swipes past, so it can show an optional +1 counter around the front camera and in daily totals. The service notes which app is in the foreground so counting only happens inside apps the user has chosen. Inside those apps it reads scroll events and a few short on-screen labels (such as the creator name or caption) in memory, only to tell one video from the next. It never reads messages, passwords, form fields or keystrokes. Nothing is stored except the daily count, and nothing is sent off the device. The feature is optional, off until the user enables it after an in-app disclosure, and can be turned off anytime.
 3. **Video** (YouTube unlisted link): show the disclosure screen, granting the permission in Settings, then the pill ticking +1 while swiping Reels.
 
 ### Foreground service declaration (`specialUse`)

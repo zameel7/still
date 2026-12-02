@@ -65,7 +65,7 @@
 
         <section class="privacy-card">
           <h3>3. Optional Accessibility Service (Reels &amp; Shorts counter)</h3>
-          <p>If you choose to turn on <strong>Reels &amp; Shorts +1</strong>, Android’s Accessibility API (<code>StillAccessibilityService</code>) inspects only window-change and scroll-index events inside the short-form video apps you connect (Instagram, YouTube, Facebook, TikTok) solely to increment today’s local Reels/Shorts counter and show the optional floating pill above the status bar. It never reads messages, passwords, form fields, screenshots, or keystrokes, and never transmits any accessibility data off your phone.</p>
+          <p>If you choose to turn on <strong>Reels &amp; Shorts +1</strong>, and only after you accept an in-app disclosure, still. uses Android’s Accessibility API (<code>StillAccessibilityService</code>) to count the short-form videos you swipe past. The service notes which app is in the foreground, so counting only happens inside the apps you connect (Instagram, YouTube, Facebook, TikTok). Inside those apps it reads scroll events and a few short on-screen labels, such as a creator name or caption, in memory only, to tell one video from the next. Those labels are discarded immediately; only your daily Reels/Shorts count is saved. It never reads messages, passwords, form fields or keystrokes, takes no screenshots, and never transmits any accessibility data off your phone. You can turn it off at any time in Android Settings or in still.’s settings.</p>
         </section>
 
         <section class="privacy-card">

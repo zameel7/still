@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { PermissionsAndroid, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
@@ -47,6 +47,16 @@ function StillAppContent() {
       setCueState((prev) => ({ cue: 'plant', key: prev.key + 1 }));
     }
   }, [hydrated]);
+
+  // Android 13+ hides the tracking foreground-service notification unless POST_NOTIFICATIONS is
+  // granted. Ask once onboarding is done; Android stops showing the prompt after two denials.
+  useEffect(() => {
+    if (!hydrated || !state.onboardingDone || Platform.OS !== 'android' || Number(Platform.Version) < 33) return;
+    const perm = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+    PermissionsAndroid.check(perm)
+      .then((granted) => (granted ? undefined : PermissionsAndroid.request(perm)))
+      .catch(() => undefined);
+  }, [hydrated, state.onboardingDone]);
 
   // Beat after 1st Device & 1st Social: shed leaves proportional to years with devices & social media.
   const onShedHistoryStep = !state.onboardingDone && state.onboardingStep === 2;
