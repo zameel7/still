@@ -5,6 +5,8 @@ import { ThemePalette } from '../theme/tokens';
 import { BOTANICAL_ENGINE_SOURCE } from './botanicalEngineSource';
 
 export type BotanicalCue = 'plant' | 'water' | null;
+/** One-shot moments inside a cue, posted by the engine as they happen on screen. */
+export type BotanicalBeat = 'seed-impact' | 'pour-start' | 'tree-grown';
 
 export interface BotanicalStageProps {
   pal: ThemePalette;
@@ -18,6 +20,7 @@ export interface BotanicalStageProps {
   animate?: boolean;
   paused?: boolean;
   nextLeaf?: number; // 0..1 progress toward the next shed leaf (it yellows + trembles)
+  onBeat?: (beat: BotanicalBeat) => void;
 }
 
 /**
@@ -86,6 +89,7 @@ const STAGE_HTML = `<!doctype html>
   }
 
   window.__stillSync = apply;
+  window.__stillBeat = function (name) { post({ type: 'beat', name: name }); };
   window.addEventListener('resize', function () { if (pending) apply(pending); });
 
   // Optional frame-time probe (enabled from React for profiling only)
@@ -128,11 +132,14 @@ export function BotanicalStage({
   animate = true,
   paused = false,
   nextLeaf = 0,
+  onBeat,
 }: BotanicalStageProps) {
   const webRef = useRef<WebView>(null);
   const readyRef = useRef(false);
   const sentCueKeyRef = useRef<number | null>(null);
   const [ready, setReady] = useState(false);
+  const onBeatRef = useRef(onBeat);
+  onBeatRef.current = onBeat;
 
   // Everything except the one-shot cue; only re-sent when a value really changes.
   const base = useMemo(
@@ -178,6 +185,8 @@ export function BotanicalStage({
           if (PERF_PROBE) webRef.current?.injectJavaScript('window.__stillPerf(true);true;');
           flush();
           setReady(true);
+        } else if (msg.type === 'beat') {
+          onBeatRef.current?.(msg.name as BotanicalBeat);
         } else if (msg.type === 'perf') {
           console.log(`[still-stage] fps=${msg.fps} worst=${msg.worstMs}ms slow=${msg.slowFrames}`);
         }

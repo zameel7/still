@@ -6,6 +6,7 @@ import {
   openUsageAccessSettings,
   PermissionsStatus,
 } from '../../modules/still-tracker';
+import { haptics } from '../lib/haptics';
 import { CURRENT_YEAR, formatDuration, StillState, TrackedApp } from '../state/useStillStore';
 import { ThemePalette } from '../theme/tokens';
 import { AccessibilityDisclosure } from './AccessibilityDisclosure';
@@ -131,6 +132,14 @@ export function OnboardingFlow({
     return () => clearTimeout(t);
   }, [step, permissions.usageAccess, step3Anim]);
 
+  // Digital Wellbeing just got connected (user is back from system settings): confirm it by touch.
+  const usageAccessRef = useRef(permissions.usageAccess);
+  useEffect(() => {
+    const was = usageAccessRef.current;
+    usageAccessRef.current = permissions.usageAccess;
+    if (!was && permissions.usageAccess && step === 3) haptics.success();
+  }, [permissions.usageAccess, step]);
+
   // Beat 5: show full-screen IG Reels + pill + click-to-enlarge beat unobstructed, then reveal permission drawer
   useEffect(() => {
     if (step !== 5) {
@@ -146,6 +155,7 @@ export function OnboardingFlow({
 
   useEffect(() => {
     if (step !== 5 || !step5ControlsVisible) return;
+    haptics.reveal();
     Animated.timing(step5SheetAnim, { toValue: 1, duration: 340, useNativeDriver: true }).start();
   }, [step, step5ControlsVisible, step5SheetAnim]);
 
@@ -496,7 +506,10 @@ export function OnboardingFlow({
                     borderColor: app.enabled ? pal.accent : pal.border,
                   },
                 ]}
-                onPress={() => onToggleApp(app.packageName)}
+                onPress={() => {
+                  haptics.toggle(!app.enabled);
+                  onToggleApp(app.packageName);
+                }}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: app.enabled }}
                 accessibilityLabel={app.name}
@@ -730,7 +743,10 @@ export function OnboardingFlow({
 
       <Pressable
         style={[styles.primaryBtn, { backgroundColor: pal.accent, marginBottom: 10 }]}
-        onPress={() => onUpdate({ onboardingDone: true, tab: 'Today' })}
+        onPress={() => {
+          haptics.success();
+          onUpdate({ onboardingDone: true, tab: 'Today' });
+        }}
       >
         <Text style={[styles.primaryBtnText, { color: pal.onAccent }]}>Enter still.</Text>
       </Pressable>

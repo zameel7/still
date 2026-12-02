@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { haptics } from '../lib/haptics';
 import { ThemePalette } from '../theme/tokens';
 
 const TICK_W = 28;
@@ -32,7 +33,12 @@ export function YearRuler({ minYear, maxYear, selectedYear, onChangeYear, pal, c
   const selectedYearRef = useRef(selectedYear);
   selectedYearRef.current = selectedYear;
 
+  // Last year a notch was felt for. onScroll fires every 16ms, faster than the parent re-renders
+  // the new selectedYear, so compare against this (not the prop) to tick exactly once per year.
+  const tickedYearRef = useRef(selectedYear);
+
   useEffect(() => {
+    tickedYearRef.current = selectedYearRef.current; // the snap below is not a user tick
     const x = Math.max(0, (selectedYearRef.current - minYear) * TICK_W);
     scrollRef.current?.scrollTo({ x, animated: false });
   }, [minYear]); // snap when minYear changes (e.g. switching tabs)
@@ -40,6 +46,10 @@ export function YearRuler({ minYear, maxYear, selectedYear, onChangeYear, pal, c
   const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const idx = Math.round(e.nativeEvent.contentOffset.x / TICK_W);
     const y = Math.max(minYear, Math.min(maxYear, minYear + idx));
+    if (y !== tickedYearRef.current) {
+      tickedYearRef.current = y;
+      haptics.tick();
+    }
     if (y !== selectedYear) {
       onChangeYear(y);
     }

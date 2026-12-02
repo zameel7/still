@@ -3,11 +3,12 @@ import { PermissionsAndroid, Platform, Pressable, StatusBar, StyleSheet, Text, V
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { Manrope_600SemiBold, Manrope_700Bold } from '@expo-google-fonts/manrope';
-import { BotanicalCue, BotanicalStage } from './src/components/BotanicalStage';
+import { BotanicalBeat, BotanicalCue, BotanicalStage } from './src/components/BotanicalStage';
 import { DockIcon, SettingsGearIcon } from './src/components/Icons';
 import { MainTabs } from './src/components/MainTabs';
 import { LiveTrackerModal, MediaBreakdownModal, SettingsModal } from './src/components/Modals';
 import { OnboardingFlow } from './src/components/OnboardingFlow';
+import { haptics } from './src/lib/haptics';
 import { CURRENT_YEAR, useStillStore } from './src/state/useStillStore';
 import { PALETTES } from './src/theme/tokens';
 
@@ -35,6 +36,13 @@ function StillAppContent() {
     cue: null,
     key: 0,
   });
+
+  // The seed landing and the tree finishing its growth are felt as well as seen.
+  const onStageBeat = (beat: BotanicalBeat) => {
+    if (beat === 'seed-impact') haptics.seedLand();
+    else if (beat === 'pour-start') haptics.pour();
+    else if (beat === 'tree-grown') haptics.treeGrown();
+  };
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -191,6 +199,7 @@ function StillAppContent() {
         animate={state.running}
         paused={stagePaused}
         nextLeaf={nextLeaf}
+        onBeat={state.onboardingDone ? undefined : onStageBeat}
       />
 
       {!state.onboardingDone ? (

@@ -420,6 +420,14 @@ const tipHeightOf = (g) =>
 /* Cue timelines (seconds) — every cue is a pure function of time since it started */
 const PLANT = { appear: 0.22, drop: 0.56, impact: 1.0, settle: 1.34, release: 1.3, end: 2.2 };
 const WATER = { in: 0.8, tiltA: 0.62, tiltB: 1.08, pourA: 1.0, pourB: 2.55, release: 1.3, untiltA: 2.5, untiltB: 2.95, outA: 2.85, end: 3.65 };
+/** Moments inside each cue that the host may mirror: `window.__stillBeat(name)` is called once per beat. */
+const CUE_BEATS = {
+  plant: [{ name: 'seed-impact', at: PLANT.impact }],
+  water: [
+    { name: 'pour-start', at: WATER.pourA },
+    { name: 'tree-grown', at: WATER.end - 0.35 },
+  ],
+};
 
 /* ------------------------------------------------------------------ */
 /* Engine                                                             */
@@ -702,9 +710,18 @@ class BotanicalEngine {
       this.growth = clamp(this.growthTarget + (x + tmp) * ex);
     }
 
-    // cue lifetime
+    // cue lifetime + one-shot beats the host can mirror (e.g. haptics)
     if (this.cue) {
       const tc = this.clock - this.cue.t0;
+      const beats = CUE_BEATS[this.cue.type];
+      const fired = this.cue.fired || (this.cue.fired = {});
+      for (let i = 0; i < beats.length; i++) {
+        const b = beats[i];
+        if (tc >= b.at && !fired[b.name]) {
+          fired[b.name] = true;
+          if (typeof window !== 'undefined' && typeof window.__stillBeat === 'function') window.__stillBeat(b.name);
+        }
+      }
       if (this.cue.type === 'plant' && tc > PLANT.end) this.cue = null;
       else if (this.cue.type === 'water' && tc > WATER.end) this.cue = null;
     }
