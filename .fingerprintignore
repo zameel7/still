@@ -1,0 +1,6 @@
+# Local gradle builds write output into the expo-updates gradle plugin, which the
+# fingerprint hashes as a whole directory. Ignore it so local and EAS runtime
+# versions match.
+node_modules/**/*-gradle-plugin/build/**
+node_modules/**/*-gradle-plugin/.gradle/**
+node_modules/**/*-gradle-plugin/.kotlin/**
