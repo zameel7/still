@@ -25,6 +25,8 @@ data class DayUsageSummary(
 
 object UsageStatsHelper {
 
+  private const val STALE_STOP_WINDOW_MS = 5_000L
+
   private val KNOWN_SOCIAL = mapOf(
     "com.instagram.android" to Pair("Instagram", "Reels"),
     "com.google.android.youtube" to Pair("YouTube", "Shorts"),
@@ -75,31 +77,63 @@ object UsageStatsHelper {
     val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return emptyMap()
     val events = usm.queryEvents(startTime, endTime) ?: return emptyMap()
 
+    // An app is in the foreground while any of its activities is resumed, so events are tracked
+    // per activity class. Opening a second screen logs "A paused, B resumed, A stopped"; the late
+    // "A stopped" used to end the whole app's session while B was on screen, freezing the timer
+    // (LinkedIn opens a new activity for most screens; YouTube for voice search).
+    // STOPPED still has to end a session: going home on newer Android can log no PAUSED at all.
+    // The same class can also run as two instances ("Main#1 paused, Main#2 resumed, Main#1
+    // stopped"); instance ids aren't public, so a STOPPED for a class that was paused-not-stopped
+    // and resumed again moments ago is treated as the old instance's and ignored.
     val openStart = HashMap<String, Long>()
+    val resumed = HashMap<String, HashSet<String>>()
+    val pausedNotStopped = HashMap<String, Int>()
+    val lastResumeAt = HashMap<String, Long>()
+    val seenPkg = HashSet<String>()
     val totalMs = HashMap<String, Long>()
     val event = UsageEvents.Event()
+
+    fun leave(pkg: String, cls: String, at: Long, firstForPkg: Boolean) {
+      val set = resumed[pkg]
+      val started = openStart[pkg]
+      if (set != null && set.remove(cls)) {
+        if (set.isEmpty() && started != null) {
+          openStart.remove(pkg)
+          if (at >= started) totalMs[pkg] = (totalMs[pkg] ?: 0L) + (at - started)
+        }
+      } else if (firstForPkg && at >= startTime) {
+        // Resumed before the window began (e.g. app open across midnight).
+        totalMs[pkg] = (totalMs[pkg] ?: 0L) + (at - startTime)
+      }
+    }
 
     while (events.hasNextEvent()) {
       events.getNextEvent(event)
       val pkg = event.packageName ?: continue
       if (filterPackages != null && !filterPackages.contains(pkg)) continue
+      val cls = event.className ?: ""
+      val key = "$pkg/$cls"
+      val firstForPkg = seenPkg.add(pkg)
+      val ts = event.timeStamp
 
       when (event.eventType) {
-        UsageEvents.Event.ACTIVITY_RESUMED,
-        @Suppress("DEPRECATION")
-        UsageEvents.Event.MOVE_TO_FOREGROUND -> {
-          if (!openStart.containsKey(pkg)) {
-            openStart[pkg] = event.timeStamp
-          }
+        UsageEvents.Event.ACTIVITY_RESUMED -> {
+          val set = resumed.getOrPut(pkg) { HashSet() }
+          if (set.isEmpty()) openStart[pkg] = ts
+          set.add(cls)
+          lastResumeAt[key] = ts
         }
-        UsageEvents.Event.ACTIVITY_PAUSED,
-        @Suppress("DEPRECATION")
-        UsageEvents.Event.MOVE_TO_BACKGROUND,
+        UsageEvents.Event.ACTIVITY_PAUSED -> {
+          pausedNotStopped[key] = (pausedNotStopped[key] ?: 0) + 1
+          leave(pkg, cls, ts, firstForPkg)
+        }
         UsageEvents.Event.ACTIVITY_STOPPED -> {
-          val started = openStart.remove(pkg)
-          if (started != null && event.timeStamp >= started) {
-            totalMs[pkg] = (totalMs[pkg] ?: 0L) + (event.timeStamp - started)
-          }
+          val pending = pausedNotStopped[key] ?: 0
+          val staleInstance = pending > 0 &&
+            resumed[pkg]?.contains(cls) == true &&
+            ts - (lastResumeAt[key] ?: Long.MIN_VALUE) <= STALE_STOP_WINDOW_MS
+          pausedNotStopped.remove(key)
+          if (!staleInstance) leave(pkg, cls, ts, firstForPkg)
         }
       }
     }

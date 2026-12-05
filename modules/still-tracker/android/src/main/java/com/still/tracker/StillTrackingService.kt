@@ -275,15 +275,22 @@ class StillTrackingService : Service() {
     // edge, a notch touches it. Before Android 12 there is no outline; notches are much wider
     // than tall, punch-hole boxes are not.
     val path = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) cutoutObj?.cutoutPath else null
+    var holeRect = rect
     val punchHole = if (path != null) {
       val b = android.graphics.RectF()
       @Suppress("DEPRECATION")
       path.computeBounds(b, true)
+      // Some OEM cutout specs (e.g. Nothing Phone 2a, "@left" anchored) make Android report a
+      // bounding rect covering only half the hole, which pushed the pill off-centre. The path
+      // outline is the real hole, so centre on that when it overlaps the reported box.
+      if (!b.isEmpty && b.top > dp(2f) && b.right >= rect.left && b.left <= rect.right) {
+        holeRect = Rect(b.left.toInt(), b.top.toInt(), kotlin.math.ceil(b.right).toInt(), kotlin.math.ceil(b.bottom).toInt())
+      }
       b.isEmpty || b.top > dp(2f)
     } else {
       rect.width() < rect.height() * 3 / 2
     }
-    return TopCamera(rect, punchHole, max(statusTop, rect.bottom) + dp(6f))
+    return TopCamera(holeRect, punchHole, max(statusTop, rect.bottom) + dp(6f))
   }
 
   private fun statusBarHeightPx(): Int {
