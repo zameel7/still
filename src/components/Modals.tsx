@@ -10,6 +10,7 @@ import { formatDuration, StillState, TrackedApp } from '../state/useStillStore';
 import { ThemePalette } from '../theme/tokens';
 import { AccessibilityDisclosure } from './AccessibilityDisclosure';
 import { AppIcon } from './Icons';
+import { PillCalibrationModal } from './PillCalibration';
 
 export function SettingsModal({
   visible,
@@ -34,6 +35,7 @@ export function SettingsModal({
 }) {
   const [showAllApps, setShowAllApps] = useState(false);
   const [a11yAsk, setA11yAsk] = useState(false);
+  const [calibrating, setCalibrating] = useState(false);
   const visibleApps = showAllApps ? apps : apps.filter((a) => a.isKnownSocial || a.enabled);
 
   return (
@@ -136,6 +138,16 @@ export function SettingsModal({
                   thumbColor={pal.onAccent}
                 />
               </View>
+              <Pressable
+                style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                onPress={() => setCalibrating(true)}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Adjust Pill Position</Text>
+                  <Text style={{ fontSize: 12, color: pal.muted }}>Pill not sitting on your camera? Nudge it</Text>
+                </View>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: pal.accent }}>Calibrate</Text>
+              </Pressable>
             </View>
 
             {/* Connected Apps */}
@@ -238,6 +250,12 @@ export function SettingsModal({
           openAccessibilitySettings();
         }}
         onDecline={() => setA11yAsk(false)}
+      />
+      <PillCalibrationModal
+        visible={calibrating}
+        onClose={() => setCalibrating(false)}
+        pal={pal}
+        permissions={permissions}
       />
     </Modal>
   );

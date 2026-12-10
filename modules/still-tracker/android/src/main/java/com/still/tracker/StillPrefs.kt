@@ -18,6 +18,15 @@ object StillPrefs {
   private const val KEY_TRACKING_ENABLED = "tracking_enabled"
   private const val KEY_COUNT_MEDIA = "count_media"
   private const val KEY_OVERLAY_ENABLED = "overlay_enabled"
+  private const val KEY_PILL_OFFSET_X = "pill_offset_x_dp"
+  private const val KEY_PILL_OFFSET_Y = "pill_offset_y_dp"
+  private const val KEY_PILL_GAP = "pill_gap_dp"
+  private const val KEY_PILL_MODE = "pill_mode"
+
+  /** Manual nudges on top of the auto-detected pill position, for devices that report the camera wrong. */
+  data class PillCalibration(val offsetXDp: Int, val offsetYDp: Int, val gapDp: Int, val mode: String)
+
+  val PILL_MODES = listOf("auto", "wrap", "below")
 
   val DEFAULT_PACKAGES = listOf(
     "com.instagram.android",
@@ -139,5 +148,25 @@ object StillPrefs {
 
   fun setOverlayEnabled(context: Context, enabled: Boolean) {
     prefs(context).edit().putBoolean(KEY_OVERLAY_ENABLED, enabled).apply()
+  }
+
+  fun getPillCalibration(context: Context): PillCalibration {
+    val p = prefs(context)
+    val mode = p.getString(KEY_PILL_MODE, "auto") ?: "auto"
+    return PillCalibration(
+      p.getInt(KEY_PILL_OFFSET_X, 0),
+      p.getInt(KEY_PILL_OFFSET_Y, 0),
+      p.getInt(KEY_PILL_GAP, 0),
+      if (mode in PILL_MODES) mode else "auto"
+    )
+  }
+
+  fun setPillCalibration(context: Context, offsetXDp: Int, offsetYDp: Int, gapDp: Int, mode: String) {
+    prefs(context).edit()
+      .putInt(KEY_PILL_OFFSET_X, offsetXDp.coerceIn(-200, 200))
+      .putInt(KEY_PILL_OFFSET_Y, offsetYDp.coerceIn(-60, 200))
+      .putInt(KEY_PILL_GAP, gapDp.coerceIn(-40, 80))
+      .putString(KEY_PILL_MODE, if (mode in PILL_MODES) mode else "auto")
+      .apply()
   }
 }

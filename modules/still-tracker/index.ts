@@ -129,6 +129,32 @@ export function triggerPlusOnePulse(kind: 'reel' | 'short'): number {
   return native.triggerPlusOnePulse(kind);
 }
 
+export type PillMode = 'auto' | 'wrap' | 'below';
+
+/** Manual nudges (in dp) on top of the auto-detected camera-dot pill position. */
+export interface PillCalibration {
+  offsetX: number;
+  offsetY: number;
+  gap: number;
+  mode: PillMode;
+}
+
+export const DEFAULT_PILL_CALIBRATION: PillCalibration = { offsetX: 0, offsetY: 0, gap: 0, mode: 'auto' };
+
+export function getPillCalibration(): PillCalibration {
+  if (!native) return DEFAULT_PILL_CALIBRATION;
+  return native.getPillCalibration();
+}
+
+export function setPillCalibration(c: PillCalibration): void {
+  native?.setPillCalibration(c.offsetX, c.offsetY, c.gap, c.mode);
+}
+
+/** While on, the pill shows over still. itself so it can be lined up with the camera. */
+export function setPillCalibrating(on: boolean): void {
+  native?.setPillCalibrating(on);
+}
+
 export function addShortFormListener(
   cb: (event: ShortFormIncrementEvent) => void
 ): { remove: () => void } {

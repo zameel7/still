@@ -165,6 +165,24 @@ class StillTrackerModule : Module() {
       true
     }
 
+    Function("getPillCalibration") {
+      val c = StillPrefs.getPillCalibration(ctx)
+      mapOf("offsetX" to c.offsetXDp, "offsetY" to c.offsetYDp, "gap" to c.gapDp, "mode" to c.mode)
+    }
+
+    Function("setPillCalibration") { offsetX: Int, offsetY: Int, gap: Int, mode: String ->
+      StillPrefs.setPillCalibration(ctx, offsetX, offsetY, gap, mode)
+      StillTrackingService.refreshNow()
+      true
+    }
+
+    Function("setPillCalibrating") { on: Boolean ->
+      StillTrackingService.setCalibrating(ctx, on)
+      // Calibration may have started the service while tracking is off; don't leave it running.
+      if (!on && !StillPrefs.isTrackingEnabled(ctx)) StillTrackingService.stop(ctx)
+      true
+    }
+
     Function("triggerPlusOnePulse") { kind: String ->
       val next = if (kind == "short") StillPrefs.incrementShorts(ctx) else StillPrefs.incrementReels(ctx)
       StillTrackingService.pulsePlusOne(ctx, kind)

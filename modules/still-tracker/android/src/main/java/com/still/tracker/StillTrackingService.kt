@@ -49,6 +49,29 @@ class StillTrackingService : Service() {
     var isRunning = false
       private set
 
+    // While the calibration screen is open the pill shows over still. itself, so the user can see
+    // it against the camera as they nudge it. Expires on its own in case the screen never says so.
+    @Volatile
+    private var calibratingUntilMs = 0L
+    private const val CALIBRATION_TIMEOUT_MS = 10 * 60 * 1000L
+
+    @Volatile
+    private var instance: StillTrackingService? = null
+
+    val isCalibrating: Boolean
+      get() = System.currentTimeMillis() < calibratingUntilMs
+
+    fun setCalibrating(context: Context, on: Boolean) {
+      calibratingUntilMs = if (on) System.currentTimeMillis() + CALIBRATION_TIMEOUT_MS else 0L
+      if (on && !isRunning) start(context) else refreshNow()
+    }
+
+    /** Re-run the tick now instead of waiting up to a second, so calibration nudges feel live. */
+    fun refreshNow() {
+      val svc = instance ?: return
+      svc.handler.post { if (instance === svc) svc.tick() }
+    }
+
     fun start(context: Context) {
       val intent = Intent(context, StillTrackingService::class.java).apply { action = ACTION_START }
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -115,6 +138,7 @@ class StillTrackingService : Service() {
   override fun onCreate() {
     super.onCreate()
     windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    instance = this
     createNotificationChannel()
   }
 
@@ -183,6 +207,7 @@ class StillTrackingService : Service() {
     handler.removeCallbacks(tickRunnable)
     removeOverlay()
     isRunning = false
+    if (instance === this) instance = null
     super.onDestroy()
   }
 
@@ -518,9 +543,16 @@ class StillTrackingService : Service() {
     // Host changed (service connected or went away): move the pill to the new window.
     if (overlayAttached && (attachedWm !== wm || attachedType != windowType)) removeOverlay()
 
+    val cal = StillPrefs.getPillCalibration(this)
     val camera = getTopCamera()
     // Only a punch-hole is wrapped; for a notch the pill sits below it with no camera gap.
-    val cutout = camera?.rect?.takeIf { camera.punchHole }
+    // The user can override that call when the device misreports its cutout shape.
+    val wrap = when (cal.mode) {
+      "wrap" -> camera != null
+      "below" -> false
+      else -> camera?.punchHole == true
+    }
+    val cutout = camera?.rect?.takeIf { wrap }
     ensureOverlayCreated(cutout)
 
     val root = overlayView ?: return
@@ -537,7 +569,7 @@ class StillTrackingService : Service() {
       Color.parseColor(if (isPulsing) "#FFE8C66A" else "#88B5C99F")
     )
 
-    val desiredSpacerW = if (cutout != null) cutout.width() + dp(10f) else dp(8f)
+    val desiredSpacerW = max(0, (if (cutout != null) cutout.width() + dp(10f) else dp(8f)) + dp(cal.gapDp.toFloat()))
     // Some devices report a cutout rect as tall as the whole status bar; keep the pill slim.
     val desiredSpacerH = if (cutout != null) min(dp(24f), max(dp(20f), cutout.height() + dp(2f))) else dp(22f)
     val sp = cutoutSpacer
@@ -586,11 +618,13 @@ class StillTrackingService : Service() {
         // on it, and the wider stats card stays centred under it too.
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         x = cutout.centerX() - screenWidthPx() / 2
-        y = max(0, cutout.centerY() - measuredH / 2)
+        y = cutout.centerY() - measuredH / 2
       } else {
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         y = camera?.belowY ?: dp(10f)
       }
+      x += dp(cal.offsetXDp.toFloat())
+      y = max(0, y + dp(cal.offsetYDp.toFloat()))
     }
 
     if (!overlayAttached) {
@@ -641,7 +675,8 @@ class StillTrackingService : Service() {
 
   private fun tick() {
     tickCounter++
-    if (!StillPrefs.isTrackingEnabled(this)) {
+    val calibrating = isCalibrating
+    if (!StillPrefs.isTrackingEnabled(this) && !calibrating) {
       removeOverlay()
       return
     }
@@ -677,9 +712,8 @@ class StillTrackingService : Service() {
       StillWidgetUpdater.updateAll(this)
     }
 
-    if (isConnectedFg && StillPrefs.isOverlayEnabled(this) &&
-      (Settings.canDrawOverlays(this) || StillAccessibilityService.instance != null)
-    ) {
+    val canOverlay = Settings.canDrawOverlays(this) || StillAccessibilityService.instance != null
+    if (canOverlay && (calibrating || (isConnectedFg && StillPrefs.isOverlayEnabled(this)))) {
       val sec = StillPrefs.getTodaySeconds(this)
       val h = sec / 3600
       val m = (sec % 3600) / 60
