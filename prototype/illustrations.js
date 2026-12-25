@@ -461,6 +461,7 @@ class BotanicalEngine {
     this.growthVel = 0;
     this.growthTarget = 0;
     this.growthOmega = 3;
+    this.shedLevel = 0; // eased shedTarget / SHED_TOTAL, drives how full the foliage masses look
     this.holdUntil = 0;
 
     this.top = 100;
@@ -614,6 +615,7 @@ class BotanicalEngine {
 
   setShed(n, { instant = false, delay = 0 } = {}) {
     this.shedTarget = n;
+    if (instant) this.shedLevel = n / SHED_TOTAL;
     const { order, leaves } = getCanopy();
     const now = this.clock;
     let fresh = 0;
@@ -684,6 +686,7 @@ class BotanicalEngine {
     if (Math.abs(this.groundTarget - this.ground) > 0.3 || Math.abs(this.topTarget - this.top) > 0.3) return false;
     if (this.drops.length || this.splashes.length || this.ripples.length) return false;
     if (this.wet > 0.01) return false;
+    if (Math.abs(this.shedTarget / SHED_TOTAL - this.shedLevel) > 0.002) return false;
     if (this.clock - this.bloomT0 < 1.6 || this.clock - this.kickT0 < 1.4) return false;
     for (let i = 0; i < SHED_TOTAL; i++) {
       const s = this.leafState[i].state;
@@ -700,6 +703,9 @@ class BotanicalEngine {
     const kL = 1 - Math.exp(-7 * dt);
     this.ground += (this.groundTarget - this.ground) * kL;
     this.top += (this.topTarget - this.top) * kL;
+    // slower than the layout: the crown thins while its leaves are still drifting down
+    this.shedLevel += (this.shedTarget / SHED_TOTAL - this.shedLevel) * (1 - Math.exp(-1.6 * dt));
+    if (this.shedTarget === SHED_TOTAL && this.shedLevel > 0.998) this.shedLevel = 1;
 
     if (this.clock >= this.holdUntil) {
       const w = this.growthOmega;
@@ -1231,8 +1237,8 @@ class BotanicalEngine {
     const { clusters, leaves } = getCanopy();
     const { cx, gY, unit, S } = this;
     const t = this.windT;
-    const shedFrac = this.shedTarget / SHED_TOTAL;
-    const vitality = 1 - 0.3 * shedFrac;
+    const vitality = 1 - 0.3 * this.shedLevel;
+    const left = 1 - this.shedLevel;
     const toneBase = z;
 
     clusters.forEach((c, ci) => {
@@ -1245,7 +1251,14 @@ class BotanicalEngine {
       const pop = raw <= 0 ? 0 : ease.outBack(raw, 1.25);
       const full = lerp(0.86, 1, smoothstep(c.e, 1, g));
       const scale = S * unit * pop * full * vitality;
-      const mv = ease.outCubic(raw);
+      // Past the first third of the day's leaves the masses thin out, slightly out of step with each
+      // other, until a tree with none left is bare wood. A thinning mass draws in to its branch so
+      // the last leaves hang on twigs instead of floating.
+      const lo = (((ci * 7) % clusters.length) / clusters.length) * 0.12;
+      const lush = clamp((left - lo) / 0.55);
+      const mass = scale * Math.pow(lush, 0.75);
+      const spread = scale * lerp(0.3, 1, lush);
+      const mv = ease.outCubic(raw) * lerp(0.1, 1, lush);
       let px = lerp(at.x, restX, mv);
       let py = lerp(at.y, restY, mv);
       px += this.wind(px, py) + Math.sin(t * 0.9 + c.phase) * 1.1;
@@ -1254,18 +1267,18 @@ class BotanicalEngine {
       const cosR = Math.cos(rot);
       const sinR = Math.sin(rot);
 
-      if (pop > 0.02) {
+      if (pop > 0.02 && mass > 0.5) {
         // rim leaves tuck behind the mass so only their tips break the silhouette
         c.rim.forEach((rl) => {
-          const lx = rl.x * scale;
-          const ly = rl.y * scale;
+          const lx = rl.x * mass;
+          const ly = rl.y * mass;
           const flutter = Math.sin(t * 1.5 + rl.phase) * 0.09;
           this.drawLeaf(
             ctx,
             px + lx * cosR - ly * sinR,
             py + lx * sinR + ly * cosR,
             rl.angle + rot + flutter,
-            rl.len * scale,
+            rl.len * mass,
             1,
             pal.foliage[Math.min(5, toneBase + rl.tone)],
             null,
@@ -1275,7 +1288,7 @@ class BotanicalEngine {
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(rot);
-        ctx.scale(scale, scale);
+        ctx.scale(mass, mass);
         for (let k = 0; k < 4; k++) {
           ctx.fillStyle = pal.foliage[Math.min(5, toneBase + k)];
           ctx.fill(c.paths[k]);
@@ -1289,8 +1302,8 @@ class BotanicalEngine {
         const lf = leaves[li];
         const st = this.leafState[li];
         const lpop = raw <= 0 ? 0 : ease.outBack(clamp((raw - 0.45 - lf.order * 0.012) / 0.4), 1.6);
-        const lx = lf.lx * scale;
-        const ly = lf.ly * scale;
+        const lx = lf.lx * spread;
+        const ly = lf.ly * spread;
         const wx = px + lx * cosR - ly * sinR;
         const wy = py + lx * sinR + ly * cosR;
         let ang = lf.angle + rot + Math.sin(t * 1.7 + lf.phase) * 0.1 + this.kick * 0.3;
