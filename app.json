@@ -14,7 +14,27 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "me.zameel7.still"
+      "bundleIdentifier": "me.zameel7.still",
+      "entitlements": {
+        "com.apple.developer.family-controls": true,
+        "com.apple.security.application-groups": [
+          "group.me.zameel7.still"
+        ]
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1",
+              "1C8F.1"
+            ]
+          }
+        ]
+      }
     },
     "android": {
       "package": "me.zameel7.still",
@@ -38,9 +58,13 @@
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
             "extraProguardRules": "-keep class com.still.tracker.** { *; }"
+          },
+          "ios": {
+            "deploymentTarget": "16.0"
           }
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "extra": {
       "eas": {

@@ -8,9 +8,13 @@ import { DockIcon, SettingsGearIcon } from './src/components/Icons';
 import { MainTabs } from './src/components/MainTabs';
 import { LiveTrackerModal, MediaBreakdownModal, SettingsModal } from './src/components/Modals';
 import { OnboardingFlow } from './src/components/OnboardingFlow';
+import { ScreenTimeSpike } from './src/components/ScreenTimeSpike';
 import { haptics } from './src/lib/haptics';
 import { CURRENT_YEAR, useStillStore } from './src/state/useStillStore';
 import { PALETTES } from './src/theme/tokens';
+
+const SHOW_SCREEN_TIME_TEST =
+  Platform.OS === 'ios' && (__DEV__ || process.env.EXPO_PUBLIC_SCREEN_TIME_TEST === '1');
 
 function StillAppContent() {
   const {
@@ -29,6 +33,7 @@ function StillAppContent() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [liveSheetOpen, setLiveSheetOpen] = useState(false);
   const [mediaSheetOpen, setMediaSheetOpen] = useState(false);
+  const [spikeOpen, setSpikeOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -337,6 +342,16 @@ function StillAppContent() {
         apps={apps}
         totals={totals}
       />
+
+      {/* iOS Screen Time test bench: dev builds and the CI spike build only */}
+      {SHOW_SCREEN_TIME_TEST && !spikeOpen && (
+        <Pressable style={styles.spikeBtn} onPress={() => setSpikeOpen(true)} accessibilityRole="button">
+          <Text style={{ fontSize: 11, color: pal.muted }}>Screen Time test</Text>
+        </Pressable>
+      )}
+      {SHOW_SCREEN_TIME_TEST && spikeOpen && (
+        <ScreenTimeSpike pal={pal} onClose={() => setSpikeOpen(false)} />
+      )}
     </SafeAreaView>
   );
 }
@@ -427,6 +442,12 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  spikeBtn: {
+    position: 'absolute',
+    top: 28,
+    alignSelf: 'center',
+    padding: 8,
   },
   toastPill: {
     position: 'absolute',
