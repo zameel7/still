@@ -8,9 +8,11 @@ import {
 } from '../../modules/still-tracker';
 import { haptics } from '../lib/haptics';
 import { CURRENT_YEAR, formatDuration, StillState, TrackedApp } from '../state/useStillStore';
+import { IS_IOS, ScreenTimeControls } from '../state/useScreenTime';
 import { ThemePalette } from '../theme/tokens';
 import { AccessibilityDisclosure } from './AccessibilityDisclosure';
 import { AppIcon, LockIcon, ShieldLeafIcon } from './Icons';
+import { DailyEstimateStep, ScreenTimeAccessStep, ScreenTimeAppsStep } from './IosOnboardingSteps';
 import { FullScreenReelsPreview } from './PillPreview';
 import { YearRuler } from './YearRuler';
 
@@ -18,6 +20,7 @@ interface OnboardingFlowProps {
   state: StillState;
   pal: ThemePalette;
   permissions: PermissionsStatus;
+  screenTime: ScreenTimeControls;
   apps: TrackedApp[];
   totals: {
     totalSeconds: number;
@@ -42,6 +45,7 @@ export function OnboardingFlow({
   state,
   pal,
   permissions,
+  screenTime,
   apps,
   totals,
   cueKey,
@@ -154,7 +158,7 @@ export function OnboardingFlow({
   }, [step, step5SheetAnim]);
 
   useEffect(() => {
-    if (step !== 5 || !step5ControlsVisible) return;
+    if (IS_IOS || step !== 5 || !step5ControlsVisible) return;
     haptics.reveal();
     Animated.timing(step5SheetAnim, { toValue: 1, duration: 340, useNativeDriver: true }).start();
   }, [step, step5ControlsVisible, step5SheetAnim]);
@@ -382,6 +386,19 @@ export function OnboardingFlow({
         </Animated.View>
       </View>
     );
+  }
+
+  // iOS has its own steps 3 to 5: no usage stats, no drawing over other apps, no swipe counter
+  if (IS_IOS && step === 3) {
+    return <ScreenTimeAccessStep pal={pal} screenTime={screenTime} onUpdate={onUpdate} />;
+  }
+  if (IS_IOS && step === 4) {
+    return (
+      <ScreenTimeAppsStep pal={pal} screenTime={screenTime} shedLeaves={totals.shedLeaves} onUpdate={onUpdate} />
+    );
+  }
+  if (IS_IOS && step === 5) {
+    return <DailyEstimateStep pal={pal} minutes={state.dailyEstimateMinutes} onUpdate={onUpdate} />;
   }
 
   // Step 3: Digital Wellbeing / Usage Access (sample shown first, then permission CTA)
@@ -708,7 +725,13 @@ export function OnboardingFlow({
         <View style={styles.rowBetween}>
           <View style={[styles.pill, { backgroundColor: pal.surface2, borderColor: pal.border }]}>
             <Text style={[styles.pillText, { color: pal.accent }]}>
-              {permissions.usageAccess ? 'Digital Wellbeing live' : 'Digital Wellbeing off'}
+              {IS_IOS
+                ? screenTime.tracking
+                  ? 'Screen Time on'
+                  : 'Screen Time off'
+                : permissions.usageAccess
+                  ? 'Digital Wellbeing live'
+                  : 'Digital Wellbeing off'}
             </Text>
           </View>
           <Text style={{ fontSize: 12, color: pal.muted }}>{totals.connectedYears} yrs online</Text>
@@ -731,8 +754,12 @@ export function OnboardingFlow({
             <Text style={[styles.statBoxK, { color: pal.muted }]}>Today ({totals.shedLeaves} leaves shed)</Text>
           </View>
           <View style={[styles.statBox, { backgroundColor: pal.surface2, borderColor: pal.border }]}>
-            <Text style={[styles.statBoxV, { color: pal.ink }]}>{totals.reels + totals.shorts}</Text>
-            <Text style={[styles.statBoxK, { color: pal.muted }]}>Reels & Shorts today</Text>
+            <Text style={[styles.statBoxV, { color: pal.ink }]}>
+              {IS_IOS ? formatDuration(state.dailyEstimateMinutes * 60) : totals.reels + totals.shorts}
+            </Text>
+            <Text style={[styles.statBoxK, { color: pal.muted }]}>
+              {IS_IOS ? 'Your guess for a usual day' : 'Reels & Shorts today'}
+            </Text>
           </View>
         </View>
 
@@ -767,7 +794,7 @@ function LeafRule({ pal }: { pal: ThemePalette }) {
         1 leaf = 15 min <Text style={{ color: pal.muted, fontWeight: '500' }}>·</Text> 96 leaves = your 24h day
       </Text>
       <Text style={{ fontSize: 12, lineHeight: 16, color: pal.muted }}>
-        Every 15 minutes on social apps sheds one leaf. The tree regrows at midnight.
+        Every 15 minutes {IS_IOS ? 'in the apps you pick' : 'on social apps'} sheds one leaf. The tree regrows at midnight.
       </Text>
     </View>
   );

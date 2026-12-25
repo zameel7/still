@@ -10,11 +10,12 @@ import { LiveTrackerModal, MediaBreakdownModal, SettingsModal } from './src/comp
 import { OnboardingFlow } from './src/components/OnboardingFlow';
 import { ScreenTimeSpike } from './src/components/ScreenTimeSpike';
 import { haptics } from './src/lib/haptics';
+import { IS_IOS } from './src/state/useScreenTime';
 import { CURRENT_YEAR, useStillStore } from './src/state/useStillStore';
 import { PALETTES } from './src/theme/tokens';
 
 const SHOW_SCREEN_TIME_TEST =
-  Platform.OS === 'ios' && (__DEV__ || process.env.EXPO_PUBLIC_SCREEN_TIME_TEST === '1');
+  IS_IOS && (__DEV__ || process.env.EXPO_PUBLIC_SCREEN_TIME_TEST === '1');
 
 function StillAppContent() {
   const {
@@ -22,6 +23,7 @@ function StillAppContent() {
     hydrated,
     updateState,
     permissions,
+    screenTime,
     apps,
     totals,
     foregroundPkg,
@@ -131,13 +133,13 @@ function StillAppContent() {
       shedCount = historyShedActive ? historyShed : 0;
       groundYRatio = 0.68;
       topYRatio = 0.15;
-    } else if (state.onboardingStep === 3 || state.onboardingStep === 5) {
+    } else if (state.onboardingStep === 3 || (state.onboardingStep === 5 && !IS_IOS)) {
       // Permission steps show a sample of what is being enabled instead of the tree.
       growth = 0.97;
       shedCount = totals.shedLeaves;
       stageOpacity = 0;
       stagePaused = true;
-    } else if (state.onboardingStep === 4) {
+    } else if (state.onboardingStep === 4 || state.onboardingStep === 5) {
       growth = 0.97;
       shedCount = shedDemo ? Math.max(5, totals.shedLeaves) : totals.shedLeaves;
       groundYRatio = 0.64;
@@ -162,22 +164,29 @@ function StillAppContent() {
   }
 
   const activeFgApp = apps.find((a) => a.packageName === foregroundPkg && a.enabled);
-  const liveLabel = !state.running
+  const androidLiveLabel = !state.running
     ? 'Paused'
     : activeFgApp
       ? `${activeFgApp.name} · live`
       : permissions.usageAccess
         ? 'Tracking · live'
         : 'Setup needed';
+  const iosLiveLabel = screenTime.tracking ? 'Tracking' : 'Setup needed';
+  const liveLabel = IS_IOS ? iosLiveLabel : androidLiveLabel;
+  const liveOn = IS_IOS ? screenTime.tracking : state.running;
 
-  const dockItems: { id: 'Today' | 'Lifetime' | 'Insights' | 'Widget'; label: string }[] = [
+  const allDockItems: { id: 'Today' | 'Lifetime' | 'Insights' | 'Widget'; label: string }[] = [
     { id: 'Today', label: 'Today' },
     { id: 'Lifetime', label: 'Lifetime' },
     { id: 'Insights', label: 'Insights' },
     { id: 'Widget', label: 'Widget' },
   ];
+  // Per-app history and widgets do not exist on iOS yet.
+  const dockItems = IS_IOS
+    ? allDockItems.filter((item) => item.id === 'Today' || item.id === 'Lifetime')
+    : allDockItems;
 
-  const isReelsPreview = !state.onboardingDone && state.onboardingStep === 5;
+  const isReelsPreview = !IS_IOS && !state.onboardingDone && state.onboardingStep === 5;
 
   return (
     <SafeAreaView
@@ -213,6 +222,7 @@ function StillAppContent() {
             state={state}
             pal={pal}
             permissions={permissions}
+            screenTime={screenTime}
             apps={apps}
             totals={totals}
             cueKey={cueState.key}
@@ -233,12 +243,12 @@ function StillAppContent() {
             <View style={styles.headerRight}>
               <Pressable
                 style={[styles.livePill, { backgroundColor: pal.surface, borderColor: pal.border }]}
-                onPress={() => setLiveSheetOpen(true)}
+                onPress={() => (IS_IOS ? setSettingsOpen(true) : setLiveSheetOpen(true))}
               >
                 <View
                   style={[
                     styles.liveDot,
-                    { backgroundColor: pal.accent, opacity: state.running ? 1 : 0.35 },
+                    { backgroundColor: pal.accent, opacity: liveOn ? 1 : 0.35 },
                   ]}
                 />
                 <Text style={{ fontSize: 12, fontWeight: '600', color: pal.ink }}>{liveLabel}</Text>
@@ -316,6 +326,7 @@ function StillAppContent() {
         state={state}
         pal={pal}
         permissions={permissions}
+        screenTime={screenTime}
         apps={apps}
         onUpdate={updateState}
         onToggleApp={toggleAppConnected}
