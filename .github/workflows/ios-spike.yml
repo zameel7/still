@@ -48,7 +48,6 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build | tail -n 200
 
   ipad:
-    needs: simulator
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -78,7 +77,15 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: |
           npm ci
+          # The app is iPhone-only for now, and Apple Configurator refuses to put such an app on an iPad.
+          node -e '
+            const fs = require("fs");
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            app.expo.ios.supportsTablet = true;
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");'
           npx expo prebuild -p ios --no-install
+          grep -q 'TARGETED_DEVICE_FAMILY = "1,2"' ios/still.xcodeproj/project.pbxproj
+          ! grep -q 'TARGETED_DEVICE_FAMILY = 1;' ios/still.xcodeproj/project.pbxproj
           cd ios && pod install
       - name: Archive with development signing
         if: steps.secrets.outputs.ready == 'true'
@@ -101,6 +108,7 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/Payload"
           app="$RUNNER_TEMP/still.xcarchive/Products/Applications/still.app"
+          plutil -extract UIDeviceFamily json -o - "$app/Info.plist" | grep -q 2
           codesign -d --entitlements - "$app" 2>/dev/null | grep -q family-controls
           ditto "$app" "$RUNNER_TEMP/Payload/still.app"
           (cd "$RUNNER_TEMP" && ditto -c -k --keepParent Payload still.ipa)
