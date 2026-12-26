@@ -7,6 +7,7 @@ import {
   PermissionsStatus,
 } from '../../modules/still-tracker';
 import { formatDuration, StillState, TrackedApp } from '../state/useStillStore';
+import { describeSelection, IS_IOS, ScreenTimeControls } from '../state/useScreenTime';
 import { ThemePalette } from '../theme/tokens';
 import { AccessibilityDisclosure } from './AccessibilityDisclosure';
 import { AppIcon } from './Icons';
@@ -18,6 +19,7 @@ export function SettingsModal({
   state,
   pal,
   permissions,
+  screenTime,
   apps,
   onUpdate,
   onToggleApp,
@@ -28,6 +30,7 @@ export function SettingsModal({
   state: StillState;
   pal: ThemePalette;
   permissions: PermissionsStatus;
+  screenTime: ScreenTimeControls;
   apps: TrackedApp[];
   onUpdate: (patch: Partial<StillState>) => void;
   onToggleApp: (pkg: string) => void;
@@ -73,118 +76,124 @@ export function SettingsModal({
               </View>
             </View>
 
-            {/* Android Native Permissions */}
-            <View>
-              <Text style={[styles.secLabel, { color: pal.muted }]}>On-Device Permissions</Text>
-              <View style={{ gap: 8 }}>
-                <Pressable
-                  style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
-                  onPress={() => openUsageAccessSettings()}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Digital Wellbeing (Usage Access)</Text>
-                    <Text style={{ fontSize: 12, color: pal.muted }}>Reads daily app time locally</Text>
-                  </View>
-                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: permissions.usageAccess ? pal.accent : pal.danger }}>
-                    {permissions.usageAccess ? 'Allowed ✓' : 'Grant'}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
-                  onPress={() => openOverlaySettings()}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Camera-Dot Floating Pill</Text>
-                    <Text style={{ fontSize: 12, color: pal.muted }}>Display over other apps</Text>
-                  </View>
-                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: permissions.overlay ? pal.accent : pal.danger }}>
-                    {permissions.overlay ? 'Allowed ✓' : 'Grant'}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
-                  onPress={() => (permissions.accessibility ? openAccessibilitySettings() : setA11yAsk(true))}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Reels & Shorts +1 Counter</Text>
-                    <Text style={{ fontSize: 12, color: pal.muted }}>Accessibility swipe detector</Text>
-                  </View>
-                  <Text style={{ fontSize: 12.5, fontWeight: '700', color: permissions.accessibility ? pal.accent : pal.danger }}>
-                    {permissions.accessibility ? 'Active ✓' : 'Enable'}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-
-            {/* Toggles */}
-            <View style={{ gap: 8 }}>
-              <View style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Count Reels & Shorts</Text>
-                <Switch
-                  value={state.countMedia}
-                  onValueChange={(v) => onUpdate({ countMedia: v })}
-                  trackColor={{ false: pal.track, true: pal.accent }}
-                  thumbColor={pal.onAccent}
-                />
-              </View>
-              <View style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Show Camera-Dot Pill in Apps</Text>
-                <Switch
-                  value={state.overlayEnabled}
-                  onValueChange={(v) => onUpdate({ overlayEnabled: v })}
-                  trackColor={{ false: pal.track, true: pal.accent }}
-                  thumbColor={pal.onAccent}
-                />
-              </View>
-              <Pressable
-                style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
-                onPress={() => setCalibrating(true)}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Adjust Pill Position</Text>
-                  <Text style={{ fontSize: 12, color: pal.muted }}>Pill not sitting on your camera? Nudge it</Text>
-                </View>
-                <Text style={{ fontSize: 13, fontWeight: '600', color: pal.accent }}>Calibrate</Text>
-              </Pressable>
-            </View>
-
-            {/* Connected Apps */}
-            <View>
-              <View style={[styles.sheetHeader, { marginBottom: 8 }]}>
-                <Text style={[styles.secLabel, { color: pal.muted, marginBottom: 0 }]}>Connected Apps</Text>
-                <Pressable onPress={() => setShowAllApps((s) => !s)}>
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: pal.accent }}>
-                    {showAllApps ? 'Social only' : 'Show all installed'}
-                  </Text>
-                </Pressable>
-              </View>
-              <View style={{ gap: 8 }}>
-                {visibleApps.map((app) => (
-                  <View
-                    key={app.packageName}
-                    style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                      <AppIcon packageName={app.packageName} color={pal.accent} />
+            {IS_IOS ? (
+              <ScreenTimeSettings pal={pal} screenTime={screenTime} />
+            ) : (
+              <>
+                {/* Android Native Permissions */}
+                <View>
+                  <Text style={[styles.secLabel, { color: pal.muted }]}>On-Device Permissions</Text>
+                  <View style={{ gap: 8 }}>
+                    <Pressable
+                      style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                      onPress={() => openUsageAccessSettings()}
+                    >
                       <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>{app.name}</Text>
-                        <Text style={{ fontSize: 11, color: pal.muted }} numberOfLines={1}>
-                          {formatDuration(app.seconds)} today
-                        </Text>
+                        <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Digital Wellbeing (Usage Access)</Text>
+                        <Text style={{ fontSize: 12, color: pal.muted }}>Reads daily app time locally</Text>
                       </View>
-                    </View>
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: permissions.usageAccess ? pal.accent : pal.danger }}>
+                        {permissions.usageAccess ? 'Allowed ✓' : 'Grant'}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                      onPress={() => openOverlaySettings()}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Camera-Dot Floating Pill</Text>
+                        <Text style={{ fontSize: 12, color: pal.muted }}>Display over other apps</Text>
+                      </View>
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: permissions.overlay ? pal.accent : pal.danger }}>
+                        {permissions.overlay ? 'Allowed ✓' : 'Grant'}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                      onPress={() => (permissions.accessibility ? openAccessibilitySettings() : setA11yAsk(true))}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Reels & Shorts +1 Counter</Text>
+                        <Text style={{ fontSize: 12, color: pal.muted }}>Accessibility swipe detector</Text>
+                      </View>
+                      <Text style={{ fontSize: 12.5, fontWeight: '700', color: permissions.accessibility ? pal.accent : pal.danger }}>
+                        {permissions.accessibility ? 'Active ✓' : 'Enable'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+
+                {/* Toggles */}
+                <View style={{ gap: 8 }}>
+                  <View style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Count Reels & Shorts</Text>
                     <Switch
-                      value={app.enabled}
-                      onValueChange={() => onToggleApp(app.packageName)}
+                      value={state.countMedia}
+                      onValueChange={(v) => onUpdate({ countMedia: v })}
                       trackColor={{ false: pal.track, true: pal.accent }}
                       thumbColor={pal.onAccent}
                     />
                   </View>
-                ))}
-              </View>
-            </View>
+                  <View style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Show Camera-Dot Pill in Apps</Text>
+                    <Switch
+                      value={state.overlayEnabled}
+                      onValueChange={(v) => onUpdate({ overlayEnabled: v })}
+                      trackColor={{ false: pal.track, true: pal.accent }}
+                      thumbColor={pal.onAccent}
+                    />
+                  </View>
+                  <Pressable
+                    style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                    onPress={() => setCalibrating(true)}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Adjust Pill Position</Text>
+                      <Text style={{ fontSize: 12, color: pal.muted }}>Pill not sitting on your camera? Nudge it</Text>
+                    </View>
+                    <Text style={{ fontSize: 13, fontWeight: '600', color: pal.accent }}>Calibrate</Text>
+                  </Pressable>
+                </View>
+
+                {/* Connected Apps */}
+                <View>
+                  <View style={[styles.sheetHeader, { marginBottom: 8 }]}>
+                    <Text style={[styles.secLabel, { color: pal.muted, marginBottom: 0 }]}>Connected Apps</Text>
+                    <Pressable onPress={() => setShowAllApps((s) => !s)}>
+                      <Text style={{ fontSize: 12, fontWeight: '600', color: pal.accent }}>
+                        {showAllApps ? 'Social only' : 'Show all installed'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <View style={{ gap: 8 }}>
+                    {visibleApps.map((app) => (
+                      <View
+                        key={app.packageName}
+                        style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                          <AppIcon packageName={app.packageName} color={pal.accent} />
+                          <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>{app.name}</Text>
+                            <Text style={{ fontSize: 11, color: pal.muted }} numberOfLines={1}>
+                              {formatDuration(app.seconds)} today
+                            </Text>
+                          </View>
+                        </View>
+                        <Switch
+                          value={app.enabled}
+                          onValueChange={() => onToggleApp(app.packageName)}
+                          trackColor={{ false: pal.track, true: pal.accent }}
+                          thumbColor={pal.onAccent}
+                        />
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </>
+            )}
 
             <View>
               <Text style={[styles.secLabel, { color: pal.muted }]}>About, Open Source & Privacy</Text>
@@ -192,7 +201,7 @@ export function SettingsModal({
                 <View style={[styles.infoCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
                   <Text style={{ fontSize: 14, fontWeight: '700', color: pal.ink }}>still. — 96 leaves a day</Text>
                   <Text style={{ fontSize: 12, lineHeight: 17, color: pal.muted }}>
-                    100% on-device screen time reflection. Every 15 minutes in connected social apps sheds one leaf.
+                    100% on-device screen time reflection. Every 15 minutes in {IS_IOS ? 'the apps you pick' : 'connected social apps'} sheds one leaf.
                     Open source on GitHub—inspect the code, verify privacy, or contribute anytime.
                   </Text>
                 </View>
@@ -223,7 +232,7 @@ export function SettingsModal({
                   <Text style={{ fontSize: 13.5, fontWeight: '600', color: pal.ink }}>Credits</Text>
                   <Text style={{ fontSize: 11.5, lineHeight: 16.5, color: pal.muted }}>
                     Built by Zameel (zameel7.me) · Icons by Remix Icon · Typography: DM Sans & Manrope · Local
-                    botanical canvas & Android UsageStats.
+                    botanical canvas & {IS_IOS ? 'Apple Screen Time' : 'Android UsageStats'}.
                   </Text>
                 </View>
               </View>
@@ -258,6 +267,48 @@ export function SettingsModal({
         permissions={permissions}
       />
     </Modal>
+  );
+}
+
+function ScreenTimeSettings({ pal, screenTime }: { pal: ThemePalette; screenTime: ScreenTimeControls }) {
+  const { approved, tracking, error } = screenTime;
+  const selection = describeSelection(screenTime);
+  const card = [styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }];
+  return (
+    <View>
+      <Text style={[styles.secLabel, { color: pal.muted }]}>Screen Time</Text>
+      <View style={{ gap: 8 }}>
+        <Pressable style={card} onPress={screenTime.connect} disabled={approved} accessibilityRole="button">
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Screen Time access</Text>
+            <Text style={{ fontSize: 12, color: pal.muted }}>Lets iOS tell still. when a leaf should fall</Text>
+          </View>
+          <Text style={{ fontSize: 12.5, fontWeight: '700', color: approved ? pal.accent : pal.danger }}>
+            {approved ? 'Allowed ✓' : 'Allow'}
+          </Text>
+        </Pressable>
+        {approved && (
+          <Pressable style={card} onPress={screenTime.pickApps} accessibilityRole="button">
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Apps that shed leaves</Text>
+              <Text style={{ fontSize: 12, color: pal.muted }}>{selection || 'None picked yet'}</Text>
+            </View>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: pal.accent }}>{selection ? 'Change' : 'Pick'}</Text>
+          </Pressable>
+        )}
+        {approved && selection && !tracking ? (
+          <Pressable style={card} onPress={screenTime.ensureTracking} accessibilityRole="button">
+            <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Tracking is off</Text>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: pal.accent }}>Start</Text>
+          </Pressable>
+        ) : null}
+        {error && (
+          <Text style={{ fontSize: 12, color: pal.danger }} accessibilityRole="alert">
+            {error}
+          </Text>
+        )}
+      </View>
+    </View>
   );
 }
 

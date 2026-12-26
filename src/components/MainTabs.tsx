@@ -3,6 +3,7 @@ import { LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { requestPinWidget, WeeklyUsageDay } from '../../modules/still-tracker';
 import { CURRENT_YEAR, formatDuration, StillState, TrackedApp } from '../state/useStillStore';
+import { IS_IOS } from '../state/useScreenTime';
 import { ThemePalette } from '../theme/tokens';
 import { AppIcon, HomeGlyph, HomeGlyphId, WidgetTreePreviewSVG } from './Icons';
 
@@ -56,8 +57,13 @@ export function MainTabs({
             <Text style={[styles.timerUnit, { color: pal.muted }]}>h </Text>
             {m}
             <Text style={[styles.timerUnit, { color: pal.muted }]}>m </Text>
-            {s}
-            <Text style={[styles.timerUnit, { color: pal.muted }]}>s</Text>
+            {/* iOS only reports whole quarter-hours, so seconds would be made up */}
+            {!IS_IOS && (
+              <>
+                {s}
+                <Text style={[styles.timerUnit, { color: pal.muted }]}>s</Text>
+              </>
+            )}
           </Text>
           <View style={styles.sublineRow}>
             <View style={[styles.softPill, { backgroundColor: pal.surface, borderColor: pal.border }]}>
@@ -71,39 +77,41 @@ export function MainTabs({
 
         <View style={{ flex: 1 }} />
 
-        <View style={styles.metricPair}>
-          <Pressable
-            style={[styles.metricCard, { backgroundColor: pal.surface, borderColor: pal.border }]}
-            onPress={onOpenMediaSheet}
-          >
-            <View style={styles.metricTop}>
-              <Text style={{ fontSize: 12, color: pal.muted, fontWeight: '500' }}>Reels scrolled</Text>
-              <Text style={{ fontSize: 11, color: pal.accent, fontWeight: '600' }}>IG · FB</Text>
-            </View>
-            <Text style={[styles.metricVal, { color: pal.ink }]}>
-              {state.countMedia ? totals.reels : '—'}
-            </Text>
-            <Text style={{ fontSize: 11.5, color: pal.muted }}>
-              {state.countMedia ? 'Tap for breakdown' : 'Counter off'}
-            </Text>
-          </Pressable>
+        {!IS_IOS && (
+          <View style={styles.metricPair}>
+            <Pressable
+              style={[styles.metricCard, { backgroundColor: pal.surface, borderColor: pal.border }]}
+              onPress={onOpenMediaSheet}
+            >
+              <View style={styles.metricTop}>
+                <Text style={{ fontSize: 12, color: pal.muted, fontWeight: '500' }}>Reels scrolled</Text>
+                <Text style={{ fontSize: 11, color: pal.accent, fontWeight: '600' }}>IG · FB</Text>
+              </View>
+              <Text style={[styles.metricVal, { color: pal.ink }]}>
+                {state.countMedia ? totals.reels : '—'}
+              </Text>
+              <Text style={{ fontSize: 11.5, color: pal.muted }}>
+                {state.countMedia ? 'Tap for breakdown' : 'Counter off'}
+              </Text>
+            </Pressable>
 
-          <Pressable
-            style={[styles.metricCard, { backgroundColor: pal.surface, borderColor: pal.border }]}
-            onPress={onOpenMediaSheet}
-          >
-            <View style={styles.metricTop}>
-              <Text style={{ fontSize: 12, color: pal.muted, fontWeight: '500' }}>Shorts watched</Text>
-              <Text style={{ fontSize: 11, color: pal.accent, fontWeight: '600' }}>YouTube</Text>
-            </View>
-            <Text style={[styles.metricVal, { color: pal.ink }]}>
-              {state.countMedia ? totals.shorts : '—'}
-            </Text>
-            <Text style={{ fontSize: 11.5, color: pal.muted }}>
-              {state.countMedia ? 'Tap for breakdown' : 'Counter off'}
-            </Text>
-          </Pressable>
-        </View>
+            <Pressable
+              style={[styles.metricCard, { backgroundColor: pal.surface, borderColor: pal.border }]}
+              onPress={onOpenMediaSheet}
+            >
+              <View style={styles.metricTop}>
+                <Text style={{ fontSize: 12, color: pal.muted, fontWeight: '500' }}>Shorts watched</Text>
+                <Text style={{ fontSize: 11, color: pal.accent, fontWeight: '600' }}>YouTube</Text>
+              </View>
+              <Text style={[styles.metricVal, { color: pal.ink }]}>
+                {state.countMedia ? totals.shorts : '—'}
+              </Text>
+              <Text style={{ fontSize: 11.5, color: pal.muted }}>
+                {state.countMedia ? 'Tap for breakdown' : 'Counter off'}
+              </Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     );
   }
@@ -127,6 +135,7 @@ export function MainTabs({
           </Text>
           <Text style={{ fontSize: 13, color: pal.muted, marginTop: 6 }}>
             ~{Math.round(totals.lifeDays).toLocaleString()} full days across {totals.connectedYears} connected years
+            {IS_IOS ? `, at your guess of ${formatDuration(state.dailyEstimateMinutes * 60)} a day` : ''}
           </Text>
 
           <View style={styles.lifeSegments}>
@@ -189,35 +198,40 @@ export function MainTabs({
       i === 6 ? { ...d, seconds: totals.totalSeconds } : d
     );
     const maxWeek = Math.max(...weekData.map((w) => w.seconds), 1);
-    const avgWeek = weekData.reduce((sum, w) => sum + w.seconds, 0) / Math.max(1, weekData.length);
+    const recordedDays = weekData.filter((w) => w.recorded !== false);
+    const avgWeek = recordedDays.reduce((sum, w) => sum + w.seconds, 0) / Math.max(1, recordedDays.length);
     const selectedDay = weekData[state.selectedWeekIndex] || weekData[6];
     const displayApps = apps.filter((a) => a.enabled || a.seconds > 0 || a.isKnownSocial);
+    // Apple does not share per-app time, so iOS only has the week.
+    const insightsTab = IS_IOS ? 'Week' : state.insightsTab;
     const allAppsTotal = Math.max(1, displayApps.reduce((sum, a) => sum + a.seconds, 0));
 
     return (
       <ScrollView contentContainerStyle={styles.scrollStack} showsVerticalScrollIndicator={false}>
-        <View style={[styles.segmentControl, { backgroundColor: pal.surface, borderColor: pal.border }]}>
-          {(['Week', 'Apps'] as const).map((t) => {
-            const active = state.insightsTab === t;
-            return (
-              <Pressable
-                key={t}
-                style={[styles.segmentBtn, active && { backgroundColor: pal.surface2 }]}
-                onPress={() => onUpdate({ insightsTab: t })}
-              >
-                <Text style={{ fontSize: 13.5, fontWeight: '600', color: active ? pal.ink : pal.muted }}>{t}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {!IS_IOS && (
+          <View style={[styles.segmentControl, { backgroundColor: pal.surface, borderColor: pal.border }]}>
+            {(['Week', 'Apps'] as const).map((t) => {
+              const active = state.insightsTab === t;
+              return (
+                <Pressable
+                  key={t}
+                  style={[styles.segmentBtn, active && { backgroundColor: pal.surface2 }]}
+                  onPress={() => onUpdate({ insightsTab: t })}
+                >
+                  <Text style={{ fontSize: 13.5, fontWeight: '600', color: active ? pal.ink : pal.muted }}>{t}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
 
-        {state.insightsTab === 'Week' ? (
+        {insightsTab === 'Week' ? (
           <View style={[styles.card, { backgroundColor: pal.surface, borderColor: pal.border }]}>
             <View style={styles.rowBetween}>
               <View>
                 <Text style={{ fontSize: 12.5, color: pal.muted }}>{selectedDay.full}</Text>
                 <Text style={{ fontSize: 36, fontWeight: '700', letterSpacing: -1.5, color: pal.ink, marginTop: 2 }}>
-                  {formatDuration(selectedDay.seconds)}
+                  {selectedDay.recorded === false ? '—' : formatDuration(selectedDay.seconds)}
                 </Text>
               </View>
               <View style={[styles.softPill, { backgroundColor: pal.surface2, borderColor: pal.border }]}>
@@ -263,10 +277,12 @@ export function MainTabs({
 
             <View style={[styles.weekFooter, { borderTopColor: pal.border }]}>
               <Text style={{ fontSize: 12, color: pal.muted }}>
-                {Math.min(96, Math.round((selectedDay.seconds / 86400) * 96))} leaves shed
+                {selectedDay.recorded === false
+                  ? 'Nothing recorded'
+                  : `${Math.min(96, Math.round((selectedDay.seconds / 86400) * 96))} leaves shed`}
               </Text>
               <Text style={{ fontSize: 12, color: pal.muted }}>
-                {state.selectedWeekIndex === 6 ? `${totals.reels} reels · ${totals.shorts} shorts` : 'Daily total'}
+                {state.selectedWeekIndex === 6 && !IS_IOS ? `${totals.reels} reels · ${totals.shorts} shorts` : 'Daily total'}
               </Text>
             </View>
           </View>

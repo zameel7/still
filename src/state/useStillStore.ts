@@ -16,6 +16,7 @@ import {
   WeeklyUsageDay,
 } from '../../modules/still-tracker';
 import { ThemeMode } from '../theme/tokens';
+import { IS_IOS, SECONDS_PER_LEAF, useScreenTime, weekFromHistory } from './useScreenTime';
 
 const STORAGE_KEY = '@still/state-v1';
 export const CURRENT_YEAR = new Date().getFullYear();
@@ -47,6 +48,8 @@ export interface StillState {
   selectedWeekIndex: number;
   widgetCompact: boolean;
   connectedPackages: string[];
+  /** iOS only: the user's own guess, because Apple does not share past usage. */
+  dailyEstimateMinutes: number;
 }
 
 const DEFAULT_CONNECTED = [
@@ -135,6 +138,7 @@ const INITIAL_STATE: StillState = {
   selectedWeekIndex: 6,
   widgetCompact: false,
   connectedPackages: DEFAULT_CONNECTED,
+  dailyEstimateMinutes: 120,
 };
 
 export function formatDuration(seconds: number): string {
@@ -146,6 +150,7 @@ export function formatDuration(seconds: number): string {
 export function useStillStore() {
   const [state, setState] = useState<StillState>(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const screenTime = useScreenTime();
   const [permissions, setPermissions] = useState<PermissionsStatus>({
     usageAccess: false,
     overlay: false,
@@ -157,7 +162,12 @@ export function useStillStore() {
   const [nativeReels, setNativeReels] = useState(0);
   const [nativeShorts, setNativeShorts] = useState(0);
   const [foregroundPkg, setForegroundPkg] = useState('');
-  const [weeklyHistory, setWeeklyHistory] = useState<WeeklyUsageDay[]>(EMPTY_WEEK);
+  const [androidWeek, setAndroidWeek] = useState<WeeklyUsageDay[]>(EMPTY_WEEK);
+  // The native side adds an entry for the new day, so this also moves on at midnight.
+  const weeklyHistory = useMemo(
+    () => (IS_IOS ? weekFromHistory(screenTime.history) : androidWeek),
+    [screenTime.history, androidWeek]
+  );
 
   // Hydrate from AsyncStorage
   useEffect(() => {
@@ -212,7 +222,7 @@ export function useStillStore() {
 
     if (perms.usageAccess) {
       const week = await getWeeklyUsage();
-      if (week.length === 7) setWeeklyHistory(week);
+      if (week.length === 7) setAndroidWeek(week);
     }
   }, []);
 
@@ -252,6 +262,8 @@ export function useStillStore() {
 
   // Build unified apps list from live installed packages
   const apps: TrackedApp[] = useMemo(() => {
+    // Apple never tells the app which apps were picked.
+    if (IS_IOS) return [];
     if (!isNativeAvailable || installedApps.length === 0) {
       return DEFAULT_SOCIAL_APPS.map((a) => ({
         ...a,
@@ -282,7 +294,9 @@ export function useStillStore() {
 
   const totals = useMemo(() => {
     const enabledApps = apps.filter((a) => a.enabled);
-    const totalSeconds = enabledApps.reduce((sum, a) => sum + a.seconds, 0);
+    const totalSeconds = IS_IOS
+      ? screenTime.leaves * SECONDS_PER_LEAF
+      : enabledApps.reduce((sum, a) => sum + a.seconds, 0);
     const reels = state.countMedia
       ? permissions.accessibility
         ? nativeReels
@@ -303,9 +317,11 @@ export function useStillStore() {
       permissions.usageAccess && pastFullDays.length > 0
         ? pastFullDays.reduce((sum, d) => sum + d.seconds, 0) / pastFullDays.length
         : 0;
-    const baselineDailySeconds = permissions.usageAccess
-      ? Math.max(pastAvgSeconds, totalSeconds)
-      : totalSeconds;
+    const baselineDailySeconds = IS_IOS
+      ? state.dailyEstimateMinutes * 60
+      : permissions.usageAccess
+        ? Math.max(pastAvgSeconds, totalSeconds)
+        : totalSeconds;
     const lifeDays = (connectedYears * 365.25 * baselineDailySeconds) / 86400;
     const lifeYears = lifeDays / 365.25;
     const lifePercent = age > 0 ? Math.min(100, (lifeDays / (age * 365.25)) * 100) : 0;
@@ -327,6 +343,8 @@ export function useStillStore() {
     };
   }, [
     apps,
+    screenTime.leaves,
+    state.dailyEstimateMinutes,
     state.countMedia,
     state.birthYear,
     state.socialYear,
@@ -355,6 +373,7 @@ export function useStillStore() {
     hydrated,
     updateState,
     permissions,
+    screenTime,
     apps,
     totals,
     foregroundPkg,

@@ -1,0 +1,148 @@
+# Builds the iOS Screen Time spike on GitHub's Macs (free for this public repository on standard runners).
+# Runs on every push to the spike branch.
+#
+#   simulator  Unsigned build. Needs no secret; proves the app and its extension compile.
+#   ipad       Development-signed build for the devices registered in the Apple account. Skipped until these exist:
+#     IOS_TEAM_ID                                  Apple Developer team id
+#     ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_BASE64    App Store Connect API key; the .p8 base64-encoded
+#     IOS_DEV_CERT_P12_BASE64, IOS_DEV_CERT_PASSWORD   Apple Development certificate with its key. Without it, every
+#                                                  run makes a new certificate until the account has no room left.
+#     IPA_PASSWORD                                 encrypts the artifact: it is public, and the profile inside lists device ids
+#
+# Decrypt: openssl enc -d -aes-256-cbc -pbkdf2 -in still.ipa.enc -out still.ipa
+name: iOS spike
+
+on:
+  push:
+    branches: [feat/ios-screen-time-spike]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-spike
+  cancel-in-progress: true
+
+env:
+  # Not Xcode 27: apps built with it need the scene life cycle, which needs Expo SDK 57+.
+  DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+  EXPO_PUBLIC_SCREEN_TIME_TEST: "1"
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild -p ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/still.xcworkspace -scheme still -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 200
+
+  ipad:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - name: Check the secrets
+        id: secrets
+        env:
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+          DEV_CERT_P12_BASE64: ${{ secrets.IOS_DEV_CERT_P12_BASE64 }}
+          DEV_CERT_PASSWORD: ${{ secrets.IOS_DEV_CERT_PASSWORD }}
+        run: |
+          ready=true
+          for v in DEV_CERT_P12_BASE64 DEV_CERT_PASSWORD TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_BASE64 IPA_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::warning::Secret for $v is missing, no iPad build"; ready=false; fi
+          done
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - name: Generate the project
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          npm ci
+          # The app is iPhone-only for now, and Apple Configurator refuses to put such an app on an iPad.
+          node -e '
+            const fs = require("fs");
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            app.expo.ios.supportsTablet = true;
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");'
+          npx expo prebuild -p ios --no-install
+          grep -q 'TARGETED_DEVICE_FAMILY = "1,2"' ios/still.xcodeproj/project.pbxproj
+          ! grep -q 'TARGETED_DEVICE_FAMILY = 1;' ios/still.xcodeproj/project.pbxproj
+          cd ios && pod install
+      - name: Install the development certificate
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          DEV_CERT_P12_BASE64: ${{ secrets.IOS_DEV_CERT_P12_BASE64 }}
+          DEV_CERT_PASSWORD: ${{ secrets.IOS_DEV_CERT_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/build.keychain-db"
+          keychain_password=$(openssl rand -hex 16)
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 5400 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          echo "$DEV_CERT_P12_BASE64" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$DEV_CERT_PASSWORD" -A -t cert -f pkcs12
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$keychain" | grep "Apple Development"
+      - name: Archive with development signing
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+        run: |
+          set -o pipefail
+          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          echo "$ASC_KEY_BASE64" | base64 -d > "$key"
+          xcodebuild -workspace ios/still.xcworkspace -scheme still -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/still.xcarchive" \
+            CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM="$TEAM_ID" -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" archive | tail -n 200
+      # The archive is already development-signed, so it is packed as is instead of exported again.
+      - name: Pack and encrypt
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          IPA_PASSWORD: ${{ secrets.IPA_PASSWORD }}
+        run: |
+          mkdir "$RUNNER_TEMP/Payload"
+          app="$RUNNER_TEMP/still.xcarchive/Products/Applications/still.app"
+          plutil -extract UIDeviceFamily json -o - "$app/Info.plist" | grep -q 2
+          codesign -d --entitlements - "$app" 2>/dev/null | grep -q family-controls
+          ditto "$app" "$RUNNER_TEMP/Payload/still.app"
+          (cd "$RUNNER_TEMP" && ditto -c -k --keepParent Payload still.ipa)
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in "$RUNNER_TEMP/still.ipa" -out still.ipa.enc -pass env:IPA_PASSWORD
+      - uses: actions/upload-artifact@v4
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          name: still-ipad
+          path: still.ipa.enc
+          retention-days: 3
+          if-no-files-found: error
+      - name: Remove the signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/build.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/cert.p12"
