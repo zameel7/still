@@ -1,5 +1,5 @@
 # Builds the iOS Screen Time spike on GitHub's Macs (free for this public repository on standard runners).
-# Runs on every push to the spike branch.
+# Runs on every push to these branches; the iPad build only on the spike branch.
 #
 #   simulator  Unsigned build. Needs no secret; proves the app and its extension compile.
 #   ipad       Development-signed build for the devices registered in the Apple account. Skipped until these exist:
@@ -14,7 +14,7 @@ name: iOS spike
 
 on:
   push:
-    branches: [feat/ios-screen-time-spike]
+    branches: [feat/ios-screen-time-spike, feat/ios-widget-island]
 
 permissions:
   contents: read
@@ -50,6 +50,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build | tail -n 200
 
   ipad:
+    if: github.ref_name == 'feat/ios-screen-time-spike'
     runs-on: macos-26
     timeout-minutes: 60
     env:

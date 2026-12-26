@@ -12,7 +12,9 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.frameworks = 'FamilyControls', 'DeviceActivity', 'SwiftUI'
+  s.frameworks = 'FamilyControls', 'DeviceActivity', 'SwiftUI', 'UserNotifications', 'WidgetKit'
+  # The app runs on iOS 16.0, one release before ActivityKit.
+  s.weak_frameworks = 'ActivityKit'
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',

@@ -21,6 +21,9 @@ export interface ScreenTimeState {
   leaves: number;
   /** Minutes per day, keyed by local yyyy-MM-dd. */
   history: Record<string, number>;
+  notifications: boolean;
+  live: boolean;
+  liveSupported: boolean;
 }
 
 export interface ScreenTimeControls extends ScreenTimeState {
@@ -29,9 +32,21 @@ export interface ScreenTimeControls extends ScreenTimeState {
   pickApps: () => Promise<void>;
   /** Starts tracking the saved apps unless it is already running. Resolves false if it could not. */
   ensureTracking: () => Promise<boolean>;
+  setNotifications: (on: boolean) => Promise<void>;
+  setLive: (on: boolean) => Promise<void>;
 }
 
-const OFF: ScreenTimeState = { approved: false, tracking: false, apps: 0, categories: 0, leaves: 0, history: {} };
+const OFF: ScreenTimeState = {
+  approved: false,
+  tracking: false,
+  apps: 0,
+  categories: 0,
+  leaves: 0,
+  history: {},
+  notifications: false,
+  live: false,
+  liveSupported: false,
+};
 
 const UNAVAILABLE = 'Screen Time is not available in this build of still.';
 
@@ -45,6 +60,9 @@ function toState(snap: ScreenTimeSnapshot): ScreenTimeState {
     categories: snap.categories,
     leaves: tracking ? Math.min(LEAVES_PER_DAY, snap.leaves) : 0,
     history: snap.history ?? {},
+    notifications: snap.notifications ?? false,
+    live: snap.live ?? false,
+    liveSupported: snap.liveSupported ?? false,
   };
 }
 
@@ -71,10 +89,14 @@ export function useScreenTime(): ScreenTimeControls {
 
   useEffect(() => {
     if (!screenTime) return;
+    const refreshSurfaces = () => screenTime?.refreshSurfaces().catch(() => undefined);
     refresh();
+    refreshSurfaces();
     const timer = setInterval(refresh, 3000);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') refresh();
+      if (s !== 'active') return;
+      refresh();
+      refreshSurfaces();
     });
     return () => {
       clearInterval(timer);
@@ -133,7 +155,26 @@ export function useScreenTime(): ScreenTimeControls {
     return ok;
   }, [refresh, start]);
 
-  return { ...state, error, connect, pickApps, ensureTracking };
+  const setNotifications = useCallback(
+    async (on: boolean) => {
+      setError(null);
+      const allowed = await screenTime?.setNotifications(on).catch(() => false);
+      if (on && !allowed) setError('Notifications are off for still. You can allow them in the Settings app.');
+      await refresh();
+    },
+    [refresh]
+  );
+
+  const setLive = useCallback(
+    async (on: boolean) => {
+      setError(null);
+      await screenTime?.setLive(on).catch(() => setError('Could not change this. Please try again.'));
+      await refresh();
+    },
+    [refresh]
+  );
+
+  return { ...state, error, connect, pickApps, ensureTracking, setNotifications, setLive };
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

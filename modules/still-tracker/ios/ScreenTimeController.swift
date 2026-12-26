@@ -3,9 +3,11 @@ import FamilyControls
 import Foundation
 import SwiftUI
 import UIKit
+import UserNotifications
+import WidgetKit
 
-/// Keys and names here are duplicated in targets/activity-monitor/DeviceActivityMonitorExtension.swift,
-/// which is a separate binary. Keep both in sync.
+/// Keys and names here are duplicated in targets/activity-monitor/DeviceActivityMonitorExtension.swift and
+/// targets/widget/StillWidget.swift, which are separate binaries. Keep them in sync.
 enum ScreenTimeKeys {
   static let appGroup = "group.me.zameel7.still"
   static let selection = "selection"
@@ -15,6 +17,10 @@ enum ScreenTimeKeys {
   static let config = "config"
   static let minutesPerLeaf = "minutesPerLeaf"
   static let history = "history"
+  static let tracking = "tracking"
+  static let startedAt = "startedAt"
+  static let notify = "notify"
+  static let live = "live"
   static let eventPrefix = "leaf-"
   static let activity = DeviceActivityName("still.daily")
 }
@@ -159,6 +165,7 @@ enum ScreenTimeController {
     // An earlier day may not have been filed yet. Today is counted afresh, so its entry is replaced.
     store.set(history(store), forKey: ScreenTimeKeys.history)
     store.set(minutesPerLeaf, forKey: ScreenTimeKeys.minutesPerLeaf)
+    store.set(Date().timeIntervalSince1970, forKey: ScreenTimeKeys.startedAt)
     // Reset before registering: with past activity included, events can fire straight away.
     store.set(dayString(), forKey: ScreenTimeKeys.day)
     store.set(0, forKey: ScreenTimeKeys.leaves)
@@ -168,10 +175,45 @@ enum ScreenTimeController {
       forKey: ScreenTimeKeys.config
     )
     try center.startMonitoring(ScreenTimeKeys.activity, during: schedule, events: events)
+    store.set(true, forKey: ScreenTimeKeys.tracking)
+    WidgetCenter.shared.reloadAllTimelines()
   }
 
   static func stopMonitoring() {
     DeviceActivityCenter().stopMonitoring([ScreenTimeKeys.activity])
+    try? defaults().set(false, forKey: ScreenTimeKeys.tracking)
+    WidgetCenter.shared.reloadAllTimelines()
+  }
+
+  /// Resolves whether leaf notifications are on: iOS can refuse them, or have refused them before.
+  static func setNotifications(_ enabled: Bool) async throws -> Bool {
+    let allowed =
+      enabled ? try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) : false
+    try defaults().set(allowed, forKey: ScreenTimeKeys.notify)
+    return allowed
+  }
+
+  static func setLive(_ enabled: Bool) async throws {
+    try defaults().set(enabled, forKey: ScreenTimeKeys.live)
+    try await refreshSurfaces()
+  }
+
+  /// Brings the widget and the Live Activity up to date. Called while the app is open.
+  static func refreshSurfaces() async throws {
+    let store = try defaults()
+    WidgetCenter.shared.reloadAllTimelines()
+    let isToday = store.string(forKey: ScreenTimeKeys.day) == dayString()
+    let leaves = isToday ? store.integer(forKey: ScreenTimeKeys.leaves) : 0
+    let pace = store.object(forKey: ScreenTimeKeys.minutesPerLeaf) as? Int ?? 15
+    let tracking = DeviceActivityCenter().activities.contains(ScreenTimeKeys.activity)
+    await LeafActivity.sync(
+      enabled: tracking && store.bool(forKey: ScreenTimeKeys.live), leaves: leaves, minutes: leaves * pace)
+  }
+
+  static func notificationsOn() async -> Bool {
+    guard (try? defaults().bool(forKey: ScreenTimeKeys.notify)) == true else { return false }
+    // They can be switched off later in the Settings app.
+    return await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized
   }
 
   static func snapshot() throws -> [String: Any] {
@@ -192,6 +234,8 @@ enum ScreenTimeController {
       "categories": selection.categoryTokens.count,
       "config": store.string(forKey: ScreenTimeKeys.config) ?? "",
       "history": days,
+      "live": store.bool(forKey: ScreenTimeKeys.live),
+      "liveSupported": LeafActivity.isSupported,
       "log": store.stringArray(forKey: ScreenTimeKeys.log) ?? [],
     ]
   }

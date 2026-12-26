@@ -4,8 +4,10 @@ public class StillScreenTimeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("StillScreenTime")
 
-    AsyncFunction("getSnapshot") { () throws -> [String: Any] in
-      try ScreenTimeController.snapshot()
+    AsyncFunction("getSnapshot") { () async throws -> [String: Any] in
+      var snapshot = try ScreenTimeController.snapshot()
+      snapshot["notifications"] = await ScreenTimeController.notificationsOn()
+      return snapshot
     }
 
     AsyncFunction("requestAuthorization") { () async throws -> String in
@@ -37,6 +39,19 @@ public class StillScreenTimeModule: Module {
 
     AsyncFunction("stopMonitoring") {
       ScreenTimeController.stopMonitoring()
+    }
+
+    /// Resolves whether notifications ended up on.
+    AsyncFunction("setNotifications") { (enabled: Bool) async throws -> Bool in
+      try await ScreenTimeController.setNotifications(enabled)
+    }
+
+    AsyncFunction("setLive") { (enabled: Bool) async throws in
+      try await ScreenTimeController.setLive(enabled)
+    }
+
+    AsyncFunction("refreshSurfaces") { () async throws in
+      try await ScreenTimeController.refreshSurfaces()
     }
   }
 }

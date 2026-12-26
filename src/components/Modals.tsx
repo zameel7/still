@@ -13,6 +13,9 @@ import { AccessibilityDisclosure } from './AccessibilityDisclosure';
 import { AppIcon } from './Icons';
 import { PillCalibrationModal } from './PillCalibration';
 
+// Off for everyone until a device shows that Screen Time can update it while still. is closed.
+const LIVE_ACTIVITY_TEST = __DEV__ || process.env.EXPO_PUBLIC_SCREEN_TIME_TEST === '1';
+
 export function SettingsModal({
   visible,
   onClose,
@@ -302,6 +305,42 @@ function ScreenTimeSettings({ pal, screenTime }: { pal: ThemePalette; screenTime
             <Text style={{ fontSize: 13, fontWeight: '600', color: pal.accent }}>Start</Text>
           </Pressable>
         ) : null}
+        {approved && (
+          <View style={card}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Tell me when a leaf falls</Text>
+              <Text style={{ fontSize: 12, color: pal.muted }}>One notification for every 15 minutes</Text>
+            </View>
+            <Switch
+              value={screenTime.notifications}
+              onValueChange={screenTime.setNotifications}
+              trackColor={{ false: pal.track, true: pal.accent }}
+              accessibilityLabel="Tell me when a leaf falls"
+            />
+          </View>
+        )}
+        {approved && LIVE_ACTIVITY_TEST && screenTime.liveSupported && (
+          <View style={card}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Dynamic Island and Lock Screen</Text>
+              <Text style={{ fontSize: 12, color: pal.muted }}>Test only. Open still. to start it again after 8 hours</Text>
+            </View>
+            <Switch
+              value={screenTime.live}
+              onValueChange={screenTime.setLive}
+              trackColor={{ false: pal.track, true: pal.accent }}
+              accessibilityLabel="Dynamic Island and Lock Screen"
+            />
+          </View>
+        )}
+        {approved && (
+          <View style={[styles.infoCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Tree widget</Text>
+            <Text style={{ fontSize: 12, lineHeight: 17, color: pal.muted }}>
+              Touch and hold your Home Screen, tap Edit, then Add Widget, and search for still.
+            </Text>
+          </View>
+        )}
         {error && (
           <Text style={{ fontSize: 12, color: pal.danger }} accessibilityRole="alert">
             {error}
