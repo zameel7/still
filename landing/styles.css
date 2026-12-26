@@ -411,6 +411,9 @@ input[type="range"]:focus-visible { outline: 2px solid #e3c06e; outline-offset: 
 .privacy-card h3 { font-size: 18px; font-weight: 700; }
 .privacy-card p { margin-top: 8px; font-size: 15px; color: var(--muted); }
 
+.platform-note { margin: 44px auto 0; text-align: center; }
+.platform-note strong { color: var(--ink); }
+
 /* ---------- closing ---------- */
 .closing { position: relative; overflow: hidden; background: linear-gradient(180deg, var(--canvas) 0%, var(--canvas-2) 100%); }
 .closing__sky { position: relative; z-index: 1; height: clamp(220px, 28vw, 340px); max-width: 1160px; margin: 0 auto; }
