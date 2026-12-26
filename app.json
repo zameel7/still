@@ -13,7 +13,8 @@
       "backgroundColor": "#171b17"
     },
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
+      "requireFullScreen": true,
       "bundleIdentifier": "me.zameel7.still",
       "entitlements": {
         "com.apple.developer.family-controls": true,
