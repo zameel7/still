@@ -28,6 +28,8 @@ export interface WeeklyUsageDay {
   full: string;
   day: string;
   seconds: number;
+  /** False when nothing was recorded, which is not the same as no use. Only set on iOS. */
+  recorded?: boolean;
 }
 
 export interface ShortFormIncrementEvent {

@@ -9,6 +9,8 @@ export interface ScreenTimeSnapshot {
   apps: number;
   categories: number;
   config: string;
+  /** Minutes per day, keyed by local yyyy-MM-dd. Days that were never tracked are missing. */
+  history?: Record<string, number>;
   log: string[];
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import type { WeeklyUsageDay } from '../../modules/still-tracker';
 import { screenTime, ScreenTimeSnapshot } from '../../modules/still-tracker/screenTime';
 
 export const IS_IOS = Platform.OS === 'ios';
@@ -18,6 +19,8 @@ export interface ScreenTimeState {
   apps: number;
   categories: number;
   leaves: number;
+  /** Minutes per day, keyed by local yyyy-MM-dd. */
+  history: Record<string, number>;
 }
 
 export interface ScreenTimeControls extends ScreenTimeState {
@@ -28,7 +31,7 @@ export interface ScreenTimeControls extends ScreenTimeState {
   ensureTracking: () => Promise<boolean>;
 }
 
-const OFF: ScreenTimeState = { approved: false, tracking: false, apps: 0, categories: 0, leaves: 0 };
+const OFF: ScreenTimeState = { approved: false, tracking: false, apps: 0, categories: 0, leaves: 0, history: {} };
 
 const UNAVAILABLE = 'Screen Time is not available in this build of still.';
 
@@ -41,6 +44,7 @@ function toState(snap: ScreenTimeSnapshot): ScreenTimeState {
     apps: snap.apps,
     categories: snap.categories,
     leaves: tracking ? Math.min(LEAVES_PER_DAY, snap.leaves) : 0,
+    history: snap.history ?? {},
   };
 }
 
@@ -61,9 +65,7 @@ export function useScreenTime(): ScreenTimeControls {
 
   const refresh = useCallback(async () => {
     const next = await read();
-    setState((prev) =>
-      (Object.keys(next) as (keyof ScreenTimeState)[]).every((k) => prev[k] === next[k]) ? prev : next
-    );
+    setState((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     return next;
   }, []);
 
@@ -132,6 +134,25 @@ export function useScreenTime(): ScreenTimeControls {
   }, [refresh, start]);
 
   return { ...state, error, connect, pickApps, ensureTracking };
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** The last seven days, oldest first and today last, in the shape the Android usage stats use. */
+export function weekFromHistory(history: Record<string, number>, today = new Date()): WeeklyUsageDay[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    // Going through the calendar date keeps this right across daylight saving changes.
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - i));
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const minutes = history[`${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`];
+    const name = WEEKDAYS[date.getDay()];
+    return {
+      day: name[0],
+      full: i === 6 ? 'Today' : name,
+      seconds: (minutes ?? 0) * 60,
+      recorded: minutes !== undefined,
+    };
+  });
 }
 
 export function describeSelection({ apps, categories }: { apps: number; categories: number }): string {

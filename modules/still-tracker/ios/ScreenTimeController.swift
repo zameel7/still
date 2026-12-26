@@ -13,6 +13,8 @@ enum ScreenTimeKeys {
   static let leaves = "leaves"
   static let log = "log"
   static let config = "config"
+  static let minutesPerLeaf = "minutesPerLeaf"
+  static let history = "history"
   static let eventPrefix = "leaf-"
   static let activity = DeviceActivityName("still.daily")
 }
@@ -97,6 +99,18 @@ enum ScreenTimeController {
     }
   }
 
+  /// Minutes per day, keyed by yyyy-MM-dd. The extension files each day away at midnight; the day still
+  /// being counted is added here.
+  static func history(_ store: UserDefaults) -> [String: Int] {
+    var days = store.dictionary(forKey: ScreenTimeKeys.history) as? [String: Int] ?? [:]
+    if let day = store.string(forKey: ScreenTimeKeys.day) {
+      // Builds before daily history did not store the pace, and only 15 minutes was in real use.
+      let pace = store.object(forKey: ScreenTimeKeys.minutesPerLeaf) as? Int ?? 15
+      days[day] = store.integer(forKey: ScreenTimeKeys.leaves) * pace
+    }
+    return days
+  }
+
   /// Registers one daily activity with a threshold event per leaf.
   static func startMonitoring(minutesPerLeaf: Int, leafCount: Int, includePast: Bool) throws {
     guard (1...1440).contains(minutesPerLeaf), (1...1440).contains(leafCount),
@@ -142,6 +156,9 @@ enum ScreenTimeController {
     let store = try defaults()
     let center = DeviceActivityCenter()
     center.stopMonitoring([ScreenTimeKeys.activity])
+    // An earlier day may not have been filed yet. Today is counted afresh, so its entry is replaced.
+    store.set(history(store), forKey: ScreenTimeKeys.history)
+    store.set(minutesPerLeaf, forKey: ScreenTimeKeys.minutesPerLeaf)
     // Reset before registering: with past activity included, events can fire straight away.
     store.set(dayString(), forKey: ScreenTimeKeys.day)
     store.set(0, forKey: ScreenTimeKeys.leaves)
@@ -162,13 +179,19 @@ enum ScreenTimeController {
     let selection = try loadSelection()
     // The extension only runs while the device is in use, so yesterday's count can outlive midnight.
     let isToday = store.string(forKey: ScreenTimeKeys.day) == dayString()
+    let monitoring = DeviceActivityCenter().activities.contains(ScreenTimeKeys.activity)
+    var days = history(store)
+    if monitoring && days[dayString()] == nil {
+      days[dayString()] = 0
+    }
     return [
       "authorization": authorizationStatus(),
-      "monitoring": DeviceActivityCenter().activities.contains(ScreenTimeKeys.activity),
+      "monitoring": monitoring,
       "leaves": isToday ? store.integer(forKey: ScreenTimeKeys.leaves) : 0,
       "apps": selection.applicationTokens.count,
       "categories": selection.categoryTokens.count,
       "config": store.string(forKey: ScreenTimeKeys.config) ?? "",
+      "history": days,
       "log": store.stringArray(forKey: ScreenTimeKeys.log) ?? [],
     ]
   }

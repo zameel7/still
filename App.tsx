@@ -181,10 +181,8 @@ function StillAppContent() {
     { id: 'Insights', label: 'Insights' },
     { id: 'Widget', label: 'Widget' },
   ];
-  // Per-app history and widgets do not exist on iOS yet.
-  const dockItems = IS_IOS
-    ? allDockItems.filter((item) => item.id === 'Today' || item.id === 'Lifetime')
-    : allDockItems;
+  // There is no iOS widget yet.
+  const dockItems = IS_IOS ? allDockItems.filter((item) => item.id !== 'Widget') : allDockItems;
 
   const isReelsPreview = !IS_IOS && !state.onboardingDone && state.onboardingStep === 5;
 

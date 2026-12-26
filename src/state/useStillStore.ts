@@ -16,7 +16,7 @@ import {
   WeeklyUsageDay,
 } from '../../modules/still-tracker';
 import { ThemeMode } from '../theme/tokens';
-import { IS_IOS, SECONDS_PER_LEAF, useScreenTime } from './useScreenTime';
+import { IS_IOS, SECONDS_PER_LEAF, useScreenTime, weekFromHistory } from './useScreenTime';
 
 const STORAGE_KEY = '@still/state-v1';
 export const CURRENT_YEAR = new Date().getFullYear();
@@ -162,7 +162,12 @@ export function useStillStore() {
   const [nativeReels, setNativeReels] = useState(0);
   const [nativeShorts, setNativeShorts] = useState(0);
   const [foregroundPkg, setForegroundPkg] = useState('');
-  const [weeklyHistory, setWeeklyHistory] = useState<WeeklyUsageDay[]>(EMPTY_WEEK);
+  const [androidWeek, setAndroidWeek] = useState<WeeklyUsageDay[]>(EMPTY_WEEK);
+  // The native side adds an entry for the new day, so this also moves on at midnight.
+  const weeklyHistory = useMemo(
+    () => (IS_IOS ? weekFromHistory(screenTime.history) : androidWeek),
+    [screenTime.history, androidWeek]
+  );
 
   // Hydrate from AsyncStorage
   useEffect(() => {
@@ -217,7 +222,7 @@ export function useStillStore() {
 
     if (perms.usageAccess) {
       const week = await getWeeklyUsage();
-      if (week.length === 7) setWeeklyHistory(week);
+      if (week.length === 7) setAndroidWeek(week);
     }
   }, []);
 
