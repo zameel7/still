@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Privacy Policy — still.</title>
-  <meta name="description" content="Privacy Policy for still. — 100% on-device screen time reflection for Android. Zero accounts, zero cloud servers, zero analytics.">
+  <meta name="description" content="Privacy Policy for still. — 100% on-device screen time reflection for Android, iPhone and iPad. Zero accounts, zero cloud servers, zero analytics.">
   <link rel="canonical" href="https://still.zameel7.me/privacy">
   <meta name="theme-color" content="#171b17">
   <meta name="color-scheme" content="dark light">
@@ -49,7 +49,7 @@
       <p class="kicker">Privacy Policy</p>
       <h1 class="section__title" style="margin-bottom: 14px;">Nothing leaves your phone.</h1>
       <p class="section__lede" style="margin-bottom: 36px;">
-        Last updated: December 2, 2026 · Applies to the <strong>still.</strong> Android application (<code>me.zameel7.still</code>) and website (<code>still.zameel7.me</code>).
+        Last updated: December 26, 2026 · Applies to the <strong>still.</strong> app for Android, iPhone and iPad (<code>me.zameel7.still</code>) and website (<code>still.zameel7.me</code>).
       </p>
 
       <div style="display: grid; gap: 22px;">
@@ -59,27 +59,35 @@
         </section>
 
         <section class="privacy-card">
-          <h3>2. Digital Wellbeing / Usage Access (<code>PACKAGE_USAGE_STATS</code>)</h3>
+          <h3>2. Android: Digital Wellbeing / Usage Access (<code>PACKAGE_USAGE_STATS</code>)</h3>
           <p>With your explicit permission in Android Settings, <strong>still.</strong> queries Android’s system <code>UsageStatsManager</code> locally to read daily foreground durations for the social apps you choose to track. Those totals are rendered on your screen and widgets and are never sent off-device.</p>
         </section>
 
         <section class="privacy-card">
-          <h3>3. Optional Accessibility Service (Reels &amp; Shorts counter)</h3>
+          <h3>3. Android: optional Accessibility Service (Reels &amp; Shorts counter)</h3>
           <p>If you choose to turn on <strong>Reels &amp; Shorts +1</strong>, and only after you accept an in-app disclosure, still. uses Android’s Accessibility API (<code>StillAccessibilityService</code>) to count the short-form videos you swipe past. The service notes which app is in the foreground, so counting only happens inside the apps you connect (Instagram, YouTube, Facebook, TikTok). Inside those apps it reads scroll events and a few short on-screen labels, such as a creator name or caption, in memory only, to tell one video from the next. Those labels are discarded immediately; only your daily Reels/Shorts count is saved. It never reads messages, passwords, form fields or keystrokes, takes no screenshots, and never transmits any accessibility data off your phone. You can turn it off at any time in Android Settings or in still.’s settings.</p>
         </section>
 
         <section class="privacy-card">
-          <h3>4. Display over other apps (Camera-dot pill)</h3>
+          <h3>4. Android: display over other apps (Camera-dot pill)</h3>
           <p>If enabled, <code>SYSTEM_ALERT_WINDOW</code> is used purely to display the tiny camera-dot screen-time pill while connected social apps are active in the foreground.</p>
         </section>
 
-        <section class="privacy-card">
-          <h3>5. Storage, deletion &amp; open source</h3>
-          <p>Your birth year, device/social timeline years, daily counts, and theme preferences are stored exclusively in local app storage (<code>AsyncStorage</code> and Android <code>SharedPreferences</code>). Uninstalling <strong>still.</strong> permanently deletes every byte of local state. The full source code is open source on <a href="https://github.com/zameel7/still" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">github.com/zameel7/still</a>.</p>
+        <section class="privacy-card" id="ios">
+          <h3>5. iPhone and iPad: Screen Time</h3>
+          <p>On iPhone and iPad, <strong>still.</strong> uses Apple’s Screen Time features (Family Controls and Device Activity), and only after you allow access. You choose what counts in Apple’s own picker. Apple gives still. private tokens in place of names, so the app cannot tell which apps, categories or websites you picked. It only knows how many.</p>
+          <p style="margin-top: 12px;">iOS tells still. each time your combined use of those apps reaches another 15 minutes, and one leaf falls. still. saves your selection, today’s leaf count, a total for each day, and a short technical log of when leaves fell. It does not see time per app, what you do inside an app, or your messages or browsing. It does not block or limit any app.</p>
+          <p style="margin-top: 12px;">None of this Screen Time data is sent to us or anyone else, and it is never used for advertising. You can remove access at any time in the Screen Time section of the Settings app. The Reels &amp; Shorts counter and the camera-dot pill are not available on iPhone or iPad.</p>
+          <p style="margin-top: 12px;">When it opens, the app may ask Expo, the service that delivers our app updates, whether a new version is ready. That request includes the platform, the app’s version details and a random ID for the installation. It never includes your Screen Time data, your timeline years or your leaf counts.</p>
         </section>
 
         <section class="privacy-card">
-          <h3>6. Contact</h3>
+          <h3>6. Storage, deletion &amp; open source</h3>
+          <p>Your birth year, device/social timeline years, daily counts, and theme preferences are stored exclusively in local app storage (<code>AsyncStorage</code>, plus <code>SharedPreferences</code> on Android and the app’s private shared storage on iPhone and iPad). Uninstalling <strong>still.</strong> permanently deletes every byte of local state. The full source code is open source on <a href="https://github.com/zameel7/still" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">github.com/zameel7/still</a>.</p>
+        </section>
+
+        <section class="privacy-card">
+          <h3>7. Contact</h3>
           <p>Questions about privacy? Reach Zameel at <a href="https://zameel7.me" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">zameel7.me</a> or open an issue at <a href="https://github.com/zameel7/still" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">github.com/zameel7/still</a>.</p>
         </section>
       </div>
