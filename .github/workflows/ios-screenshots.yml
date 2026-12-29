@@ -41,6 +41,7 @@ jobs:
       - name: Capture iPhone
         run: tools/ios-screenshots/capture.sh build/Build/Products/Release-iphonesimulator/still.app "iPhone 17 Pro" shots/iphone
       - name: Capture iPad
+        if: ${{ !cancelled() }}
         run: tools/ios-screenshots/capture.sh build/Build/Products/Release-iphonesimulator/still.app "iPad Pro 13-inch (M5)" shots/ipad
       - uses: actions/upload-artifact@v4
         if: always()
