@@ -64,7 +64,7 @@ export function MainTabs({
               <Text style={[styles.softPillText, { color: pal.ink }]}>{totals.leavesLeft} / 96 leaves left</Text>
             </View>
             <View style={[styles.softPill, { backgroundColor: pal.surface, borderColor: pal.border }]}>
-              <Text style={[styles.softPillText, { color: pal.muted }]}>{formatDuration(remainSec)} left in day</Text>
+              <Text style={[styles.softPillText, { color: pal.muted }]}>{formatDuration(remainSec)} not scrolled</Text>
             </View>
           </View>
         </View>
