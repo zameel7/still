@@ -13,9 +13,6 @@ import { AccessibilityDisclosure } from './AccessibilityDisclosure';
 import { AppIcon } from './Icons';
 import { PillCalibrationModal } from './PillCalibration';
 
-// Off for everyone until a device shows that Screen Time can update it while still. is closed.
-const LIVE_ACTIVITY_TEST = __DEV__ || process.env.EXPO_PUBLIC_SCREEN_TIME_TEST === '1';
-
 export function SettingsModal({
   visible,
   onClose,
@@ -319,11 +316,11 @@ function ScreenTimeSettings({ pal, screenTime }: { pal: ThemePalette; screenTime
             />
           </View>
         )}
-        {approved && LIVE_ACTIVITY_TEST && screenTime.liveSupported && (
+        {approved && screenTime.liveSupported && (
           <View style={card}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Dynamic Island and Lock Screen</Text>
-              <Text style={{ fontSize: 12, color: pal.muted }}>Test only. Open still. to start it again after 8 hours</Text>
+              <Text style={{ fontSize: 12, color: pal.muted }}>Runs for up to 8 hours. Open still. to start it again</Text>
             </View>
             <Switch
               value={screenTime.live}

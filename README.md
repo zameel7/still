@@ -27,7 +27,7 @@ No blocking. No lectures. No streaks. No account. Just a calm, honest picture of
 - **A living tree for today.** A live timer, the leaves still on the branches, and leaves that turn gold and fall as your social time builds up.
 - **You pick the apps that count.** Instagram, YouTube, TikTok, Facebook, Snapchat, Reddit, LinkedIn, WhatsApp and more. Only the apps you select take leaves.
 - **Reels & Shorts pill (optional).** A small pill around the front camera that ticks +1 for every Reel or Short you swipe past, while it's happening.
-- **Home-screen widgets.** A 4×2 and a 2×2 widget that keep the tree one glance away.
+- **Home-screen widgets.** A 4×2 and a 2×2 widget that keep the tree one glance away. On iPhone and iPad there are Lock Screen widgets, optional leaf notifications and a Live Activity (Dynamic Island and Lock Screen) too.
 - **Weekly insights and the long view.** Seven days side by side, plus an estimate of how much of your life has gone to social media so far.
 - **Onboarding as a story.** A seed drops, gets watered and grows into your tree, with haptics that follow the animation.
 - **Dark and light themes.**
