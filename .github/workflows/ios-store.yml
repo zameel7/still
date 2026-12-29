@@ -83,12 +83,9 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           npm ci
-          node -e '
-            const fs = require("fs");
-            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
-            app.expo.ios.buildNumber = process.env.BUILD_NUMBER;
-            fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");'
           npx expo prebuild -p ios --no-install
+          # Not in app.json: that would give every build its own runtime version, so no EAS update would reach it.
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" ios/still/Info.plist
           cd ios && pod install
       - name: Archive
         run: |
@@ -99,6 +96,15 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" archive | tail -n 200
+      - name: Show the runtime version
+        # `npx expo-updates fingerprint:generate --platform ios` must print the same before running `eas update`.
+        run: |
+          app="$RUNNER_TEMP/still.xcarchive/Products/Applications/still.app"
+          echo "runtime version: $(cat "$app/EXUpdates.bundle/fingerprint")"
+          /usr/libexec/PlistBuddy -c "Print :EXUpdatesRequestHeaders:expo-channel-name" "$app/Expo.plist"
+          for p in "$app"/Info.plist "$app"/PlugIns/*.appex/Info.plist; do
+            echo "build $(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$p")"
+          done
       - name: Export for the App Store
         run: |
           entries=$(while IFS='=' read -r id name; do echo "<key>$id</key><string>$name</string>"; done < "$RUNNER_TEMP/profiles.txt")
