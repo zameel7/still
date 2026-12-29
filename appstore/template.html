@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Manrope'; src: url(../playstore/preview-src/fonts/manrope.woff2) format('woff2'); font-weight: 200 800; }
+  @font-face { font-family: 'DM Sans'; src: url(../playstore/preview-src/fonts/dmsans.woff2) format('woff2'); font-weight: 100 1000; }
+  :root {
+    --bg: #171b17; --bg2: #0f120f; --ink: #eff1e9; --eyebrow: #b5c99f;
+    --hl-a: #b5c99f; --hl-b: #e2edcf; --hl-c: #f1e3b8; --hl-ink: #172014;
+    --dot: rgba(239, 241, 233, 0.07); --glow: rgba(181, 201, 159, 0.16);
+    --frame: #0b0d0b; --frame-rim: #2f382c;
+    --u: calc(100vw / 1080);
+  }
+  body.light {
+    --bg: #f4f5ee; --bg2: #e6e9dc; --ink: #1d241b; --eyebrow: #5c7a4a;
+    --hl-a: #3a5430; --hl-b: #4a6a3b; --hl-c: #6f8f55; --hl-ink: #f4f5ee;
+    --dot: rgba(29, 36, 27, 0.08); --glow: rgba(134, 164, 104, 0.22);
+    --frame: #1b201b; --frame-rim: #3a4535;
+  }
+  body.ipad { --u: calc(100vw / 1480); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; }
+  body {
+    position: relative; color: var(--ink); font-family: 'DM Sans', sans-serif;
+    background:
+      radial-gradient(90vw 40vh at 50% 62%, var(--glow), transparent 70%),
+      linear-gradient(160deg, var(--bg) 0%, var(--bg) 45%, var(--bg2) 100%);
+  }
+  .dots {
+    position: absolute; inset: 0;
+    background-image: radial-gradient(var(--dot) calc(1.6 * var(--u)), transparent calc(1.8 * var(--u)));
+    background-size: calc(36 * var(--u)) calc(36 * var(--u));
+  }
+  .copy { position: absolute; top: calc(104 * var(--u)); left: 0; right: 0; text-align: center; }
+  .eyebrow { font-weight: 700; font-size: calc(30 * var(--u)); letter-spacing: .18em; text-transform: uppercase; color: var(--eyebrow); }
+  h1 { margin-top: calc(26 * var(--u)); font: 800 calc(96 * var(--u))/1.08 'Manrope', sans-serif; letter-spacing: -.045em; }
+  h1 .hl {
+    display: inline-block; margin-top: calc(8 * var(--u)); padding: 0 calc(22 * var(--u)) calc(8 * var(--u));
+    border-radius: calc(18 * var(--u)); color: var(--hl-ink);
+    background: linear-gradient(100deg, var(--hl-a) 0%, var(--hl-b) 62%, var(--hl-c) 100%);
+  }
+  .device {
+    position: absolute; left: 50%; transform: translateX(-50%); top: calc(500 * var(--u)); width: calc(800 * var(--u));
+    padding: calc(20 * var(--u)); border-radius: calc(118 * var(--u)); background: var(--frame);
+    box-shadow: 0 0 0 calc(3 * var(--u)) var(--frame-rim), 0 calc(50 * var(--u)) calc(110 * var(--u)) calc(-30 * var(--u)) rgba(0,0,0,.55);
+  }
+  .device img { display: block; width: 100%; border-radius: calc(98 * var(--u)); }
+  .ipad .device { width: calc(1070 * var(--u)); padding: calc(26 * var(--u)); border-radius: calc(56 * var(--u)); }
+  .ipad .device img { border-radius: calc(44 * var(--u)); }
+  /* Mostly empty iPad screens: bigger words, and a bigger iPad running off the bottom edge */
+  .ipad.close .device { width: calc(1400 * var(--u)); top: calc(760 * var(--u)); }
+  .ipad.close .copy { top: calc(150 * var(--u)); }
+  .ipad.close .eyebrow { font-size: calc(40 * var(--u)); }
+  .ipad.close h1 { font-size: calc(150 * var(--u)); }
+  .ipad .cards { width: calc(900 * var(--u)); top: calc(490 * var(--u)); }
+  .cards { position: absolute; left: 50%; transform: translateX(-50%); top: calc(580 * var(--u)); width: calc(860 * var(--u)); }
+  .label { margin: 0 0 calc(22 * var(--u)) calc(10 * var(--u)); font-weight: 600; font-size: calc(32 * var(--u)); color: var(--eyebrow); }
+  .cards img { display: block; border-radius: 6.6% / 14%; margin-bottom: calc(64 * var(--u)); box-shadow: 0 0 0 calc(2 * var(--u)) var(--frame-rim), 0 calc(30 * var(--u)) calc(70 * var(--u)) calc(-20 * var(--u)) rgba(0,0,0,.6); }
+  .wide { width: 100%; }
+  .pair { display: flex; justify-content: space-between; }
+  .cards .small { width: 46.7%; border-radius: 14%; }
+  .cards .lock { border-radius: 6.6% / 22%; }
+  .ipad .cards img { margin-bottom: calc(48 * var(--u)); }
+</style>
+</head>
+<body>
+<div class="dots"></div>
+<div class="copy"><div class="eyebrow" id="eyebrow"></div><h1><span id="l1"></span><br><span class="hl" id="l2"></span></h1></div>
+<div id="art"></div>
+<script>
+  const SLIDES = {
+    '01-today': { shot: 'today-dark', theme: 'dark', eyebrow: 'One tree · one day', l1: 'Your day has', l2: '96 leaves.' },
+    '02-choose-apps': { shot: 'onboarding-4', theme: 'dark', eyebrow: '1 leaf = 15 minutes', l1: 'Choose what', l2: 'sheds leaves.' },
+    '03-widgets': { theme: 'dark', eyebrow: 'Widgets & Live Activity', l1: 'Your tree,', l2: 'always in sight.' },
+    '04-weekly-insights': { shot: 'insights-light', theme: 'light', close: true, eyebrow: 'Weekly insights', l1: 'See your week', l2: 'at a glance.' },
+    '05-lifetime': { shot: 'lifetime-light', theme: 'light', close: true, eyebrow: 'Lifetime impact', l1: 'Minutes add up', l2: 'to years.' },
+    '06-private': { shot: 'onboarding-3', theme: 'dark', close: true, eyebrow: 'No accounts · on-device', l1: 'Private by', l2: 'design.' },
+  };
+  const q = new URLSearchParams(location.search), s = SLIDES[q.get('slide')], device = q.get('device');
+  document.body.className = `${s.theme} ${device} ${s.close ? 'close' : ''}`;
+  for (const id of ['eyebrow', 'l1', 'l2']) document.getElementById(id).textContent = s[id];
+  document.getElementById('art').innerHTML = s.shot
+    ? `<div class="device"><img src="raw/${device}/${s.shot}.png"></div>`
+    : `<div class="cards"><div class="label">Home Screen</div><img class="wide" src="raw/widget-medium.png"><div class="pair"><img class="small" src="raw/widget-small-light.png"><img class="small" src="raw/widget-small-dark.png"></div>
+       <div class="label">Lock Screen</div><img class="wide lock" src="raw/widget-lock.png"></div>`;
+</script>
+</body>
+</html>
