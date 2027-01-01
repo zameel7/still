@@ -15,8 +15,8 @@ Edit captions in `preview-src/template.html` (`SLIDES`), then run `./preview-src
 Full listing copy (name, descriptions, App content answers, declarations): see `LISTING.md`.
 
 ## Store Links & Metadata
-- **Privacy Policy URL:** `https://still.zameel7.me/privacy.html`
-- **Website / Support URL:** `https://still.zameel7.me`
+- **Privacy Policy URL:** `https://still.manyby.one/privacy.html`
+- **Website / Support URL:** `https://still.manyby.one`
 - **Source Repository:** `https://github.com/zameel7/still`
 - **Permissions declared:**
   - `PACKAGE_USAGE_STATS`: Local Digital Wellbeing daily app time breakdown.
