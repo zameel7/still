@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://still.zameel7.me/sitemap.xml
+Sitemap: https://still.manyby.one/sitemap.xml

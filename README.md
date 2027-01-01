@@ -6,7 +6,7 @@
 
 <p align="center">
   A quiet tree that shows you where your day went.<br>
-  <a href="https://still.zameel7.me">still.zameel7.me</a> · Android · 100% on-device · GPL-3.0
+  <a href="https://still.manyby.one">still.manyby.one</a> · Android · 100% on-device · GPL-3.0
 </p>
 
 ---
@@ -43,7 +43,7 @@ still. has no servers, no accounts, no ads, no analytics and no trackers. Everyt
 | Display over other apps | Shows the camera-dot pill. | No |
 | Notifications | Shows the tracking service's ongoing notification (Android 13+). | No |
 
-Full policy: [still.zameel7.me/privacy.html](https://still.zameel7.me/privacy.html). Because the code is open, you can check every one of these claims yourself.
+Full policy: [still.manyby.one/privacy.html](https://still.manyby.one/privacy.html). Because the code is open, you can check every one of these claims yourself.
 
 ## How it works
 
@@ -62,7 +62,7 @@ src/state/useStillStore.ts  app state and persistence
 src/lib/                    small helpers (haptics)
 modules/still-tracker/      Kotlin module: usage stats, tracking service, accessibility, widgets
 prototype/                  HTML prototype and the botanical canvas engine
-landing/                    static site for still.zameel7.me
+landing/                    static site for still.manyby.one
 playstore/                  Play Store listing copy and graphics
 ```
 

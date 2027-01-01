@@ -208,11 +208,11 @@ export function SettingsModal({
 
                 <Pressable
                   style={[styles.permCard, { backgroundColor: pal.canvasElevated, borderColor: pal.border }]}
-                  onPress={() => Linking.openURL('https://still.zameel7.me/privacy.html').catch(() => {})}
+                  onPress={() => Linking.openURL('https://still.manyby.one/privacy.html').catch(() => {})}
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 14, fontWeight: '600', color: pal.ink }}>Privacy Policy</Text>
-                    <Text style={{ fontSize: 11.5, color: pal.muted }}>still.zameel7.me/privacy.html</Text>
+                    <Text style={{ fontSize: 11.5, color: pal.muted }}>still.manyby.one/privacy.html</Text>
                   </View>
                   <Text style={{ fontSize: 13, fontWeight: '600', color: pal.accent }}>Open</Text>
                 </Pressable>

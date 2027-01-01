@@ -13,8 +13,8 @@ Copy-paste values for Play Console. Character limits noted; counts checked.
 | Free or paid | Free |
 | Category | Productivity |
 | Tags | Digital wellbeing, Habit tracker, Focus |
-| Website | `https://still.zameel7.me` |
-| Privacy policy | `https://still.zameel7.me/privacy.html` |
+| Website | `https://still.manyby.one` |
+| Privacy policy | `https://still.manyby.one/privacy.html` |
 | Contact email | a support address you're happy to show publicly |
 
 ## Short description (≤80)
@@ -95,7 +95,7 @@ Hello from still. 🌱
 
 | Section | Answer |
 | --- | --- |
-| Privacy policy | `https://still.zameel7.me/privacy.html` |
+| Privacy policy | `https://still.manyby.one/privacy.html` |
 | Ads | No, the app does not contain ads |
 | App access | All functionality available without special access (no login) |
 | Content rating | IARC questionnaire: category Utility/Productivity; answer No to violence, sexual content, language, controlled substances, gambling; No user interaction/sharing; No location sharing; No purchases. Expected: Everyone / PEGI 3 |

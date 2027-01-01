@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description    = 'Family Controls authorization, app picker and DeviceActivity monitoring for still.'
   s.license        = 'GPL-3.0-only'
   s.author         = 'still.'
-  s.homepage       = 'https://still.zameel7.me'
+  s.homepage       = 'https://still.manyby.one'
   s.platforms      = { :ios => '16.0' }
   s.swift_version  = '5.9'
   s.source         = { git: 'https://github.com/zameel7/still.git' }
